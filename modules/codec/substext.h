@@ -64,6 +64,8 @@ struct subpicture_updater_sys_t {
     float margin_ratio;
     vlc_tick_t i_next_update;
     bool b_blink_even;
+    bool b_initialized;
+    bool b_initially_absolute;
 };
 
 static inline void SubpictureUpdaterSysRegionClean(subpicture_updater_sys_region_t *p_updtregion)
@@ -109,7 +111,14 @@ static int SubpictureTextValidate(subpicture_t *subpic,
 
     subpicture_updater_sys_region_t *p_updtregion = &sys->region;
 
-    if (!(p_updtregion->flags & UPDT_REGION_FIXED_DONE) &&
+    if (!sys->b_initialized) {
+        sys->b_initialized = true;
+        sys->b_initially_absolute = subpic->b_absolute;
+    }
+
+    if (has_dst_changed && !sys->b_initially_absolute) {
+        subpic->b_absolute = false;
+    } else if (!(p_updtregion->flags & UPDT_REGION_FIXED_DONE) &&
         subpic->b_absolute && subpic->p_region &&
         subpic->i_original_picture_width > 0 &&
         subpic->i_original_picture_height > 0)
@@ -149,8 +158,8 @@ static void SubpictureTextUpdate(subpicture_t *subpic,
     }
     else
     {
-        subpic->i_original_picture_width  = fmt_dst->i_width * fmt_dst->i_sar_num / fmt_dst->i_sar_den;
-        subpic->i_original_picture_height = fmt_dst->i_height;
+        subpic->i_original_picture_width  = fmt_dst->i_visible_width * fmt_dst->i_sar_num / fmt_dst->i_sar_den;
+        subpic->i_original_picture_height = fmt_dst->i_visible_height;
         fmt.i_sar_num = 1;
         fmt.i_sar_den = 1;
     }
@@ -175,26 +184,22 @@ static void SubpictureTextUpdate(subpicture_t *subpic,
         if (!(p_updtregion->flags & UPDT_REGION_FIXED_DONE))
         {
             const float margin_ratio = sys->margin_ratio;
-            const int   margin_h     = margin_ratio * (( r->b_gridmode ) ? (unsigned) subpic->i_original_picture_width
-                                                                         : fmt_dst->i_visible_width );
+            const int   margin_h     = margin_ratio * (unsigned)subpic->i_original_picture_width;
             const int   margin_v     = margin_ratio * fmt_dst->i_visible_height;
 
-            /* subpic invisible margins sizes */
-            const int outerright_h = fmt_dst->i_width - (fmt_dst->i_visible_width + fmt_dst->i_x_offset);
-            const int outerbottom_v = fmt_dst->i_height - (fmt_dst->i_visible_height + fmt_dst->i_y_offset);
             /* regions usable */
-            const int inner_w = fmt_dst->i_visible_width - margin_h * 2;
+            const int inner_w = subpic->i_original_picture_width - margin_h * 2;
             const int inner_h = fmt_dst->i_visible_height - margin_v * 2;
 
             if (r->i_align & SUBPICTURE_ALIGN_LEFT)
-                r->i_x = margin_h + fmt_dst->i_x_offset;
+                r->i_x = margin_h;
             else if (r->i_align & SUBPICTURE_ALIGN_RIGHT)
-                r->i_x = margin_h + outerright_h;
+                r->i_x = margin_h;
 
             if (r->i_align & SUBPICTURE_ALIGN_TOP )
-                r->i_y = margin_v + fmt_dst->i_y_offset;
+                r->i_y = margin_v;
             else if (r->i_align & SUBPICTURE_ALIGN_BOTTOM )
-                r->i_y = margin_v + outerbottom_v;
+                r->i_y = margin_v;
 
             if( p_updtregion->flags & UPDT_REGION_ORIGIN_X_IS_RATIO )
                 r->i_x += p_updtregion->origin.x * inner_w;
@@ -217,9 +222,8 @@ static void SubpictureTextUpdate(subpicture_t *subpic,
                 r->i_max_height += p_updtregion->extent.y;
 
         } else {
-            /* FIXME it doesn't adapt on crop settings changes */
-            r->i_x = p_updtregion->origin.x * fmt_dst->i_width  / p_updtregion->extent.x;
-            r->i_y = p_updtregion->origin.y * fmt_dst->i_height / p_updtregion->extent.y;
+            r->i_x = p_updtregion->origin.x * subpic->i_original_picture_width  / p_updtregion->extent.x;
+            r->i_y = p_updtregion->origin.y * subpic->i_original_picture_height / p_updtregion->extent.y;
         }
 
         /* Add missing default style, if any, to all segments */

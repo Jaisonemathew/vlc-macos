@@ -133,6 +133,7 @@ typedef struct {
                                              * or vout_display_SendEventMouseState() */
     bool has_pictures_invalid;              /* Will VOUT_DISPLAY_EVENT_PICTURES_INVALID be used */
     const vlc_fourcc_t *subpicture_chromas; /* List of supported chromas for subpicture rendering. */
+    bool has_display_spu_viewport;          /* Subpictures are rendered over the full display viewport */
 } vout_display_info_t;
 
 /**

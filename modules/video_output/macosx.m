@@ -239,6 +239,7 @@ static int Open (vlc_object_t *this)
         vout_display_info_t info = vd->info;
         info.has_pictures_invalid = false;
         info.subpicture_chromas = subpicture_chromas;
+        info.has_display_spu_viewport = true;
 
         /* Setup vout_display_t once everything is fine */
         vd->info = info;
@@ -347,6 +348,9 @@ static void PictureDisplay (vout_display_t *vd, picture_t *pic, subpicture_t *su
                                          place.width, place.height);
         }
 
+        vout_display_opengl_SubpictureViewport(sys->vgl, 0, 0,
+                                               vd->cfg->display.width,
+                                               vd->cfg->display.height);
         vout_display_opengl_Display (sys->vgl, &vd->source);
         vlc_gl_ReleaseCurrent(sys->gl);
     }
@@ -401,6 +405,9 @@ static int Control (vout_display_t *vd, int query, va_list ap)
                 if (vlc_gl_MakeCurrent (sys->gl) != VLC_SUCCESS)
                     return VLC_EGENERIC;
                 vout_display_opengl_SetWindowAspectRatio(sys->vgl, (float)place.width / place.height);
+                vout_display_opengl_SubpictureViewport(sys->vgl, 0, 0,
+                                                       cfg_tmp.display.width,
+                                                       cfg_tmp.display.height);
 
                 /* For resize, we call glViewport in reshape and not here.
                  This has the positive side effect that we avoid erratic sizing as we animate every resize. */
@@ -650,6 +657,7 @@ static void OpenglSwap (vlc_gl_t *gl)
     /* on HiDPI displays, the point bounds don't equal the actual pixel based bounds */
     NSRect bounds = [self convertRectToBacking:[self bounds]];
     vout_display_place_t place;
+    vout_display_opengl_t *vgl = NULL;
 
     @synchronized(self) {
         if (vd) {
@@ -659,6 +667,7 @@ static void OpenglSwap (vlc_gl_t *gl)
 
             vout_display_PlacePicture (&place, &vd->source, &cfg_tmp, false);
             vd->sys->place = place;
+            vgl = vd->sys->vgl;
             vout_display_SendEventDisplaySize (vd, bounds.size.width, bounds.size.height);
         }
     }
@@ -666,6 +675,10 @@ static void OpenglSwap (vlc_gl_t *gl)
     if ([self lockgl]) {
         // x / y are top left corner, but we need the lower left one
         glViewport (place.x, bounds.size.height - (place.y + place.height), place.width, place.height);
+        if (vgl)
+            vout_display_opengl_SubpictureViewport(vgl, 0, 0,
+                                                   (unsigned)bounds.size.width,
+                                                   (unsigned)bounds.size.height);
 
         @synchronized(self) {
             // This may be cleared before -drawRect is being called,

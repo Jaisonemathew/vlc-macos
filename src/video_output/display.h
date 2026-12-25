@@ -40,3 +40,4 @@ void vout_SetDisplayWindowSize(vout_thread_t *, unsigned, unsigned);
 int  vout_HideWindowMouse(vout_thread_t *, bool);
 
 void vout_UpdateDisplaySourceProperties(vout_display_t *vd, const video_format_t *);
+const video_format_t *vout_GetDisplayOriginalSource(const vout_display_t *vd);

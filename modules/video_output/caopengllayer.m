@@ -387,6 +387,7 @@ static int Open(vlc_object_t *this)
 
         vd->info.has_pictures_invalid = false;
         vd->info.subpicture_chromas = spu_chromas;
+        vd->info.has_display_spu_viewport = true;
 
         vd->pool    = Pool;
         vd->prepare = PictureRender;
@@ -928,6 +929,9 @@ shouldInheritContentsScale:(CGFloat)newScale
         // Ensure viewport and aspect ratio is correct
         vout_display_opengl_Viewport(sys->vgl, sys->place.x, sys->place.y,
                                      sys->place.width, sys->place.height);
+        vout_display_opengl_SubpictureViewport(sys->vgl, 0, 0,
+                                               (unsigned)newSize.width,
+                                               (unsigned)newSize.height);
         vout_display_opengl_SetWindowAspectRatio(sys->vgl, (float)sys->place.width / sys->place.height);
 
         vout_display_opengl_Display(sys->vgl, &_voutDisplay->source);

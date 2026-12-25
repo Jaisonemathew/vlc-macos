@@ -171,6 +171,14 @@ struct vout_display_opengl_t {
     float f_z;    /* Position of the camera on the shpere radius vector */
     float f_z_min;
     float f_sar;
+
+    bool has_sub_viewport;
+    struct {
+        int x;
+        int y;
+        unsigned width;
+        unsigned height;
+    } sub_viewport;
 };
 
 static const GLfloat identity[] = {
@@ -1113,6 +1121,17 @@ void vout_display_opengl_Viewport(vout_display_opengl_t *vgl, int x, int y,
     vgl->vt.Viewport(x, y, width, height);
 }
 
+void vout_display_opengl_SubpictureViewport(vout_display_opengl_t *vgl,
+                                            int x, int y,
+                                            unsigned width, unsigned height)
+{
+    vgl->has_sub_viewport = (width > 0 && height > 0);
+    vgl->sub_viewport.x = x;
+    vgl->sub_viewport.y = y;
+    vgl->sub_viewport.width = width;
+    vgl->sub_viewport.height = height;
+}
+
 picture_pool_t *vout_display_opengl_GetPool(vout_display_opengl_t *vgl, unsigned requested_count)
 {
     GL_ASSERT_NOERROR();
@@ -1731,6 +1750,14 @@ int vout_display_opengl_Display(vout_display_opengl_t *vgl,
     DrawWithShaders(vgl, vgl->prgm);
 
     /* Draw the subpictures */
+    GLint saved_viewport[4] = { 0, 0, 0, 0 };
+    const bool use_sub_viewport = vgl->has_sub_viewport && vgl->region_count > 0;
+    if (use_sub_viewport) {
+        vgl->vt.GetIntegerv(GL_VIEWPORT, saved_viewport);
+        vgl->vt.Viewport(vgl->sub_viewport.x, vgl->sub_viewport.y,
+                         vgl->sub_viewport.width, vgl->sub_viewport.height);
+    }
+
     // Change the program for overlays
     struct prgm *prgm = vgl->sub_prgm;
     GLuint program = prgm->id;
@@ -1806,6 +1833,10 @@ int vout_display_opengl_Display(vout_display_opengl_t *vgl,
         vgl->vt.DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     }
     vgl->vt.Disable(GL_BLEND);
+
+    if (use_sub_viewport)
+        vgl->vt.Viewport(saved_viewport[0], saved_viewport[1],
+                         saved_viewport[2], saved_viewport[3]);
 
     /* Display */
     vlc_gl_Swap(vgl->gl);

@@ -94,6 +94,7 @@ static vout_display_t *vout_display_New(vlc_object_t *obj,
     vd->info.needs_hide_mouse = false;
     vd->info.has_pictures_invalid = false;
     vd->info.subpicture_chromas = NULL;
+    vd->info.has_display_spu_viewport = false;
 
     vd->cfg = cfg;
     vd->pool = NULL;
@@ -998,6 +999,12 @@ void vout_FilterFlush(vout_display_t *vd)
 
     if (osys->filters != NULL)
         filter_chain_VideoFlush(osys->filters);
+}
+
+const video_format_t *vout_GetDisplayOriginalSource(const vout_display_t *vd)
+{
+    vout_display_owner_sys_t *osys = vd->owner.sys;
+    return &osys->source;
 }
 
 void vout_UpdateDisplaySourceProperties(vout_display_t *vd, const video_format_t *source)

@@ -1017,19 +1017,37 @@ static int ThreadDisplayRenderPicture(vout_thread_t *vout, bool is_forced)
                                vd->fmt.i_width * vd->fmt.i_height <= vd->source.i_width * vd->source.i_height);
 
     const vlc_fourcc_t *subpicture_chromas;
+    const video_format_t *spu_src = &vd->source;
     video_format_t fmt_spu;
     if (do_dr_spu) {
-        vout_display_place_t place;
-        vout_display_PlacePicture(&place, &vd->source, vd->cfg, false);
-
-        fmt_spu = vd->source;
-        if (fmt_spu.i_width * fmt_spu.i_height < place.width * place.height) {
-            fmt_spu.i_sar_num = vd->cfg->display.sar.num;
-            fmt_spu.i_sar_den = vd->cfg->display.sar.den;
+        if (vd->info.has_display_spu_viewport &&
+            vd->cfg->display.width > 0 && vd->cfg->display.height > 0) {
+            spu_src = vout_GetDisplayOriginalSource(vd);
+            fmt_spu = *spu_src;
+            fmt_spu.orientation      = ORIENT_NORMAL;
+            fmt_spu.i_sar_num        = vd->cfg->display.sar.num > 0 ? vd->cfg->display.sar.num : 1;
+            fmt_spu.i_sar_den        = vd->cfg->display.sar.den > 0 ? vd->cfg->display.sar.den : 1;
+            fmt_spu.i_x_offset       = 0;
+            fmt_spu.i_y_offset       = 0;
             fmt_spu.i_width          =
-            fmt_spu.i_visible_width  = place.width;
+            fmt_spu.i_visible_width  = vd->cfg->display.width;
             fmt_spu.i_height         =
-            fmt_spu.i_visible_height = place.height;
+            fmt_spu.i_visible_height = vd->cfg->display.height;
+        } else {
+            vout_display_place_t place;
+            vout_display_PlacePicture(&place, &vd->source, vd->cfg, false);
+
+            fmt_spu = vd->source;
+            if (fmt_spu.i_width * fmt_spu.i_height < place.width * place.height) {
+                fmt_spu.i_sar_num = vd->cfg->display.sar.num > 0 ? vd->cfg->display.sar.num : 1;
+                fmt_spu.i_sar_den = vd->cfg->display.sar.den > 0 ? vd->cfg->display.sar.den : 1;
+                fmt_spu.i_x_offset       = 0;
+                fmt_spu.i_y_offset       = 0;
+                fmt_spu.i_width          =
+                fmt_spu.i_visible_width  = place.width;
+                fmt_spu.i_height         =
+                fmt_spu.i_visible_height = place.height;
+            }
         }
         subpicture_chromas = vd->info.subpicture_chromas;
     } else {
@@ -1060,7 +1078,7 @@ static int ThreadDisplayRenderPicture(vout_thread_t *vout, bool is_forced)
     video_format_ApplyRotation(&fmt_spu_rot, &fmt_spu);
     subpicture_t *subpic = spu_Render(vout->p->spu,
                                       subpicture_chromas, &fmt_spu_rot,
-                                      &vd->source,
+                                      spu_src,
                                       render_subtitle_date, render_osd_date,
                                       do_snapshot);
     /*
