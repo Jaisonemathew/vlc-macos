@@ -934,6 +934,13 @@ static inline void save_string_list(intf_thread_t * p_intf, id object, const cha
         config_PutInt(p_intf, "macosx-statusicon", [_intf_statusIconCheckbox state]);
         config_PutInt(p_intf, "macosx-mediakeys", [_intf_mediakeysCheckbox state]);
         config_PutInt(p_intf, "macosx-interfacestyle", [_intf_style_darkButtonCell state]);
+        if (@available(macOS 10.14, *)) {
+            NSApplication *app = [NSApplication sharedApplication];
+            if ([_intf_style_darkButtonCell state])
+                app.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+            else
+                app.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+        }
 
         [self changeModule:@"growl" inConfig:@"control" enable:[_intf_enableNotificationsCheckbox state] == NSOnState];
 

@@ -99,12 +99,12 @@ int OpenIntf (vlc_object_t *p_this)
             [VLCMain sharedInstance];
 
             if (@available(macOS 10.14, *)) {
+                NSApplication *app = [NSApplication sharedApplication];
                 if (var_InheritBool(getIntf(), "macosx-interfacestyle")) {
-
-                    // Use the native dark appearance style on Mojave
-                    // Automatic switching between both styles does not work yet, see commit msg
-                    NSApplication *app = [NSApplication sharedApplication];
-                    app.appearance = [NSAppearance appearanceNamed: NSAppearanceNameDarkAqua];
+                    // Use the native dark appearance style on Mojave and newer
+                    app.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+                } else {
+                    app.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
                 }
             }
 
