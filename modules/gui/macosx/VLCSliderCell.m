@@ -24,6 +24,7 @@
 #import "VLCSliderCell.h"
 #import "CompatibilityFixes.h"
 #import "NSGradient+VLCAdditions.h"
+#import "VLCModernTheme.h"
 
 @interface VLCSliderCell () {
     NSInteger _animationPosition;
@@ -35,93 +36,104 @@
 
 @implementation VLCSliderCell
 
-- (instancetype)initWithCoder:(NSCoder *)coder
+- (instancetype)init
 {
-    self = [super initWithCoder:coder];
+    self = [super init];
     if (self) {
-        [self setSliderStyleLight];
-        _animationWidth = [[self controlView] bounds].size.width;
-
-        [self initDisplayLink];
+        [self commonInit];
     }
     return self;
 }
 
+- (instancetype)initWithCoder:(NSCoder *)coder
+{
+    self = [super initWithCoder:coder];
+    if (self) {
+        [self commonInit];
+    }
+    return self;
+}
+
+- (void)commonInit
+{
+    [self setSliderStyleLight];
+    _animationWidth = MAX(80, (NSInteger)[[self controlView] bounds].size.width);
+    [self initDisplayLink];
+}
+
 - (void)setSliderStyleLight
 {
+    _darkStyle = NO;
+
     // Color Declarations
-    _gradientColor = [NSColor colorWithCalibratedRed: 0.663 green: 0.663 blue: 0.663 alpha: 1];
-    _gradientColor2 = [NSColor colorWithCalibratedRed: 0.749 green: 0.749 blue: 0.753 alpha: 1];
-    _trackStrokeColor = [NSColor colorWithCalibratedRed: 0.619 green: 0.624 blue: 0.623 alpha: 1];
-    _filledTrackColor = [NSColor colorWithCalibratedRed: 0.55 green: 0.55 blue: 0.55 alpha: 1];
-    _knobFillColor = [NSColor colorWithCalibratedRed: 1 green: 1 blue: 1 alpha: 1];
-    _activeKnobFillColor = [NSColor colorWithCalibratedRed: 0.95 green: 0.95 blue: 0.95 alpha: 1];
-    _shadowColor = [NSColor colorWithCalibratedRed: 0.32 green: 0.32 blue: 0.32 alpha: 1];
-    _knobStrokeColor = [NSColor colorWithCalibratedRed: 0.592 green: 0.596 blue: 0.596 alpha: 1];
+    _gradientColor = [NSColor colorWithCalibratedWhite:0.0 alpha:0.13];
+    _gradientColor2 = [NSColor colorWithCalibratedWhite:0.0 alpha:0.13];
+    _trackStrokeColor = [NSColor clearColor];
+    _filledTrackColor = [VLCModernTheme accentColorForDark:NO];
+    _knobFillColor = [NSColor whiteColor];
+    _activeKnobFillColor = [NSColor whiteColor];
+    _shadowColor = [NSColor colorWithCalibratedWhite:0.0 alpha:0.32];
+    _knobStrokeColor = [NSColor colorWithCalibratedWhite:0.0 alpha:0.14];
 
     // Gradient Declarations
-    _trackGradient = [[NSGradient alloc] initWithColorsAndLocations:
-                      _gradientColor, 0.0,
-                      [_gradientColor blendedColorWithFraction:0.5 ofColor:_gradientColor2], 0.60,
-                      _gradientColor2, 1.0, nil];
+    _trackGradient = [[NSGradient alloc] initWithStartingColor:[VLCModernTheme accentGradientStartForDark:NO]
+                                                   endingColor:[VLCModernTheme accentGradientEndForDark:NO]];
 
     // Shadow Declarations
     _knobShadow = [[NSShadow alloc] init];
-    _knobShadow.shadowColor = _shadowColor;
+    _knobShadow.shadowColor = [NSColor colorWithCalibratedWhite:0.0 alpha:0.38];
     _knobShadow.shadowOffset = NSMakeSize(0, 0);
-    _knobShadow.shadowBlurRadius = 2;
+    _knobShadow.shadowBlurRadius = 3.5;
 
-    _highlightBackground = [NSColor colorWithCalibratedRed:0.20 green:0.55 blue:0.91 alpha:1.0];
-    NSColor *highlightAccent = [NSColor colorWithCalibratedRed:0.4588235294 green:0.7254901961 blue:0.9882352941 alpha:1.0];
+    _highlightBackground = [[VLCModernTheme accentColorForDark:NO] colorWithAlphaComponent:0.25];
+    NSColor *highlightAccent = [VLCModernTheme accentGradientStartForDark:NO];
     _highlightGradient = [[NSGradient alloc] initWithColors:@[
-                                                              _highlightBackground,
+                                                              [highlightAccent colorWithAlphaComponent:0.0],
                                                               highlightAccent,
-                                                              _highlightBackground
+                                                              [highlightAccent colorWithAlphaComponent:0.0]
                                                               ]];
 }
 
 - (void)setSliderStyleDark
 {
+    _darkStyle = YES;
+
     // Color Declarations
-    if (OSX_MOJAVE_AND_HIGHER) {
-        _gradientColor = [NSColor colorWithCalibratedRed: 0.20 green: 0.20 blue: 0.20 alpha: 1];
-        _knobFillColor = [NSColor colorWithCalibratedRed: 0.81 green: 0.81 blue: 0.81 alpha: 1];
-        _activeKnobFillColor = [NSColor colorWithCalibratedRed: 0.76 green: 0.76 blue: 0.76 alpha: 1];
-    } else {
-        _gradientColor = [NSColor colorWithCalibratedRed: 0.24 green: 0.24 blue: 0.24 alpha: 1];
-        _knobFillColor = [NSColor colorWithCalibratedRed: 1 green: 1 blue: 1 alpha: 1];
-        _activeKnobFillColor = [NSColor colorWithCalibratedRed: 0.95 green: 0.95 blue: 0.95 alpha: 1];
-    }
-    _gradientColor2 = [NSColor colorWithCalibratedRed: 0.15 green: 0.15 blue: 0.15 alpha: 1];
-    _trackStrokeColor = [NSColor colorWithCalibratedRed: 0.23 green: 0.23 blue: 0.23 alpha: 1];
-    _filledTrackColor = [NSColor colorWithCalibratedRed: 0.15 green: 0.15 blue: 0.15 alpha: 1];
-    _shadowColor = [NSColor colorWithCalibratedRed: 0.32 green: 0.32 blue: 0.32 alpha: 1];
-    _knobStrokeColor = [NSColor colorWithCalibratedRed: 0.592 green: 0.596 blue: 0.596 alpha: 1];
+    _gradientColor = [NSColor colorWithCalibratedWhite:1.0 alpha:0.16];
+    _gradientColor2 = [NSColor colorWithCalibratedWhite:1.0 alpha:0.16];
+    _trackStrokeColor = [NSColor clearColor];
+    _filledTrackColor = [VLCModernTheme accentColorForDark:YES];
+    _knobFillColor = [NSColor whiteColor];
+    _activeKnobFillColor = [NSColor whiteColor];
+    _shadowColor = [NSColor colorWithCalibratedWhite:0.0 alpha:0.38];
+    _knobStrokeColor = [NSColor colorWithCalibratedWhite:1.0 alpha:0.25];
 
     // Gradient Declarations
-    _trackGradient = [[NSGradient alloc] initWithColorsAndLocations:
-                      _gradientColor, 0.0,
-                      [_gradientColor blendedColorWithFraction:0.5 ofColor:_gradientColor2], 0.60,
-                      _gradientColor2, 1.0, nil];
+    _trackGradient = [[NSGradient alloc] initWithStartingColor:[VLCModernTheme accentGradientStartForDark:YES]
+                                                   endingColor:[VLCModernTheme accentGradientEndForDark:YES]];
 
     // Shadow Declarations
     _knobShadow = [[NSShadow alloc] init];
-    _knobShadow.shadowColor = _shadowColor;
+    _knobShadow.shadowColor = [NSColor colorWithCalibratedWhite:0.0 alpha:0.38];
     _knobShadow.shadowOffset = NSMakeSize(0, 0);
-    _knobShadow.shadowBlurRadius = 2;
+    _knobShadow.shadowBlurRadius = 3.5;
 
-    _highlightBackground = [NSColor colorWithCalibratedRed:0.20 green:0.55 blue:0.91 alpha:1.0];
-    NSColor *highlightAccent = [NSColor colorWithCalibratedRed:0.4588235294 green:0.7254901961 blue:0.9882352941 alpha:1.0];
+    _highlightBackground = [[VLCModernTheme accentColorForDark:YES] colorWithAlphaComponent:0.28];
+    NSColor *highlightAccent = [VLCModernTheme accentGradientStartForDark:YES];
     _highlightGradient = [[NSGradient alloc] initWithColors:@[
-                                                              _highlightBackground,
+                                                              [highlightAccent colorWithAlphaComponent:0.0],
                                                               highlightAccent,
-                                                              _highlightBackground
+                                                              [highlightAccent colorWithAlphaComponent:0.0]
                                                               ]];
 }
 
 - (void)dealloc
 {
-    CVDisplayLinkRelease(_displayLink);
+    if (_displayLink) {
+        CVDisplayLinkStop(_displayLink);
+        CVDisplayLinkRelease(_displayLink);
+        _displayLink = NULL;
+    }
 }
 
 static CVReturn DisplayLinkCallback(CVDisplayLinkRef displayLink, const CVTimeStamp *inNow, const CVTimeStamp *inOutputTime, CVOptionFlags flagsIn, CVOptionFlags *flagsOut, void *displayLinkContext)
@@ -150,7 +162,6 @@ static CVReturn DisplayLinkCallback(CVDisplayLinkRef displayLink, const CVTimeSt
 {
     CVReturn ret = CVDisplayLinkCreateWithActiveCGDisplays(&_displayLink);
     if (ret != kCVReturnSuccess) {
-        // TODO: Handle error
         return;
     }
     CVDisplayLinkSetOutputCallback(_displayLink, DisplayLinkCallback, (__bridge void*) self);
@@ -158,31 +169,31 @@ static CVReturn DisplayLinkCallback(CVDisplayLinkRef displayLink, const CVTimeSt
 
 - (double)myNormalizedDouble
 {
-    double min;
-    double max;
-    double current;
-
-    min = [self minValue];
-    max = [self maxValue];
-    current = [self doubleValue];
+    double min = [self minValue];
+    double max = [self maxValue];
+    double current = [self doubleValue];
 
     max -= min;
+    if (max <= 0.0)
+        return 0.0;
     current -= min;
 
-    return current / max;
+    return MAX(0.0, MIN(1.0, current / max));
 }
 
 - (NSRect)knobRectFlipped:(BOOL)flipped
 {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wpartial-availability"
-    // This is our own implementation, so no need to guard it on < 10.9
-    NSRect barRect = [self barRectFlipped:NO];
+    NSRect barRect = [self barRectFlipped:flipped];
 #pragma clang diagnostic pop
-    CGFloat knobThickness = barRect.size.height;
+    CGFloat knobDiameter = 14.0;
     double val = [self myNormalizedDouble];
 
-    NSRect rect = NSMakeRect((NSWidth(barRect) - knobThickness) * val, 0, knobThickness, knobThickness);
+    NSRect rect = NSMakeRect(barRect.origin.x + (NSWidth(barRect) - knobDiameter) * val,
+                             NSMidY(barRect) - knobDiameter / 2.0,
+                             knobDiameter,
+                             knobDiameter);
     return [[self controlView] backingAlignedRect:rect options:NSAlignAllEdgesNearest];
 }
 
@@ -194,24 +205,23 @@ static CVReturn DisplayLinkCallback(CVDisplayLinkRef displayLink, const CVTimeSt
     if (_isKnobHidden)
         return;
 
-    // Draw knob
-    NSBezierPath* knobPath = [NSBezierPath bezierPathWithOvalInRect:NSInsetRect(knobRect, 2.0, 2.0)];
-    if (self.isHighlighted) {
-        [_activeKnobFillColor setFill];
-    } else {
-        [_knobFillColor setFill];
-    }
+    CGFloat diameter = (self.hovered || self.isHighlighted) ? 13.0 : 11.0;
+    NSRect thumbRect = NSMakeRect(NSMidX(knobRect) - diameter / 2.0,
+                                  NSMidY(knobRect) - diameter / 2.0,
+                                  diameter,
+                                  diameter);
 
+    NSBezierPath *knobPath = [NSBezierPath bezierPathWithOvalInRect:thumbRect];
+
+    [NSGraphicsContext saveGraphicsState];
+    [_knobShadow set];
+    [_knobFillColor setFill];
     [knobPath fill];
+    [NSGraphicsContext restoreGraphicsState];
 
     [_knobStrokeColor setStroke];
     knobPath.lineWidth = 0.5;
-
-    [NSGraphicsContext saveGraphicsState];
-    if (self.isHighlighted)
-        [_knobShadow set];
     [knobPath stroke];
-    [NSGraphicsContext restoreGraphicsState];
 }
 
 - (NSRect)barRectFlipped:(BOOL)flipped
@@ -221,56 +231,58 @@ static CVReturn DisplayLinkCallback(CVDisplayLinkRef displayLink, const CVTimeSt
 
 - (void)drawBarInside:(NSRect)rect flipped:(BOOL)flipped
 {
-    // Inset rect
-    rect = NSInsetRect(rect, 1.0, 1.0);
+    CGFloat trackHeight = (self.hovered || self.isHighlighted) ? 6.0 : 4.0;
+    CGFloat horizontalInset = 3.0;
+    NSRect trackRect = NSMakeRect(rect.origin.x + horizontalInset,
+                                  NSMidY(rect) - trackHeight / 2.0,
+                                  MAX(0.0, rect.size.width - horizontalInset * 2.0),
+                                  trackHeight);
+    trackRect = [[self controlView] backingAlignedRect:trackRect options:NSAlignAllEdgesNearest];
 
-    rect = [[self controlView] backingAlignedRect:rect options:NSAlignAllEdgesNearest];
+    CGFloat radius = trackHeight / 2.0;
+    NSBezierPath *emptyTrackPath = [NSBezierPath bezierPathWithRoundedRect:trackRect
+                                                                   xRadius:radius
+                                                                   yRadius:radius];
+    [_gradientColor setFill];
+    [emptyTrackPath fill];
 
-    // Empty Track Drawing
-    NSBezierPath* emptyTrackPath = [NSBezierPath bezierPathWithRoundedRect:rect xRadius:3 yRadius:3];
-
-    [_trackGradient vlc_safeDrawInBezierPath:emptyTrackPath angle:-90];
-
-    if (_isKnobHidden) {
-        [_trackStrokeColor setStroke];
-        emptyTrackPath.lineWidth = 1;
-        [emptyTrackPath stroke];
+    if (_isKnobHidden)
         return;
-    }
 
-    // Calculate filled track
-    NSRect filledTrackRect = rect;
-    NSRect knobRect = [self knobRectFlipped:NO];
-    filledTrackRect.size.width = knobRect.origin.x + (self.knobThickness / 2);
+    NSRect knobRect = [self knobRectFlipped:flipped];
+    CGFloat fillWidth = MAX(0.0, MIN(trackRect.size.width, NSMidX(knobRect) - trackRect.origin.x));
+    if (fillWidth <= 0.5)
+        return;
 
-    // Filled Track Drawing
-    CGFloat filledTrackCornerRadius = 2;
-    NSBezierPath* filledTrackPath = [NSBezierPath bezierPathWithRoundedRect:filledTrackRect
-                                                                    xRadius:filledTrackCornerRadius
-                                                                    yRadius:filledTrackCornerRadius];
+    NSRect filledRect = NSMakeRect(trackRect.origin.x,
+                                   trackRect.origin.y,
+                                   fillWidth,
+                                   trackRect.size.height);
 
-    [_filledTrackColor setFill];
-    [filledTrackPath fill];
-
-    [_trackStrokeColor setStroke];
-    emptyTrackPath.lineWidth = 1;
-    [emptyTrackPath stroke];
+    [NSGraphicsContext saveGraphicsState];
+    [emptyTrackPath setClip];
+    [_trackGradient drawInRect:filledRect angle:0.0];
+    [NSGraphicsContext restoreGraphicsState];
 }
 
 #pragma mark -
 #pragma mark Indefinite slider drawing
-
 
 - (void)drawHighlightInRect:(NSRect)rect
 {
     [_highlightGradient drawInRect:rect angle:0];
 }
 
-
 - (void)drawHighlightBackgroundInRect:(NSRect)rect
 {
-    rect = NSInsetRect(rect, 1.0, 1.0);
-    NSBezierPath *fullPath = [NSBezierPath bezierPathWithRoundedRect:rect xRadius:2.0 yRadius:2.0];
+    CGFloat trackHeight = 5.0;
+    NSRect trackRect = NSMakeRect(rect.origin.x + 3.0,
+                                  NSMidY(rect) - trackHeight / 2.0,
+                                  MAX(0.0, rect.size.width - 6.0),
+                                  trackHeight);
+    NSBezierPath *fullPath = [NSBezierPath bezierPathWithRoundedRect:trackRect
+                                                             xRadius:trackHeight / 2.0
+                                                             yRadius:trackHeight / 2.0];
     [_highlightBackground setFill];
     [fullPath fill];
 }
@@ -279,37 +291,44 @@ static CVReturn DisplayLinkCallback(CVDisplayLinkRef displayLink, const CVTimeSt
 {
     [self drawHighlightBackgroundInRect:rect];
 
+    CGFloat trackHeight = 5.0;
+    NSRect trackRect = NSMakeRect(rect.origin.x + 3.0,
+                                  NSMidY(rect) - trackHeight / 2.0,
+                                  MAX(0.0, rect.size.width - 6.0),
+                                  trackHeight);
+
+    CGFloat animW = MAX(60.0, trackRect.size.width * 0.45);
+    _animationWidth = (NSInteger)animW;
+
     [NSGraphicsContext saveGraphicsState];
-    rect = NSInsetRect(rect, 1.0, 1.0);
-    NSBezierPath *fullPath = [NSBezierPath bezierPathWithRoundedRect:rect xRadius:2.0 yRadius:2.0];
+    NSBezierPath *fullPath = [NSBezierPath bezierPathWithRoundedRect:trackRect
+                                                             xRadius:trackHeight / 2.0
+                                                             yRadius:trackHeight / 2.0];
     [fullPath setClip];
 
-    // Use previously calculated position
-    rect.origin.x = _animationPosition;
+    NSRect highlightRect = trackRect;
+    highlightRect.origin.x = _animationPosition;
+    highlightRect.size.width = _animationWidth;
 
-    // Calculate new position for next Frame
-    if (_animationPosition < (rect.size.width + _animationWidth)) {
-        _animationPosition += (rect.size.width + _animationWidth) * _deltaToLastFrame;
+    if (_animationPosition < (trackRect.size.width + _animationWidth)) {
+        _animationPosition += (NSInteger)((trackRect.size.width + _animationWidth) * _deltaToLastFrame * 0.85);
     } else {
         _animationPosition = -(_animationWidth);
     }
 
-    rect.size.width = _animationWidth;
-
-
-    [self drawHighlightInRect:rect];
+    [self drawHighlightInRect:highlightRect];
     [NSGraphicsContext restoreGraphicsState];
     _deltaToLastFrame = 0;
 }
 
-
 - (void)drawWithFrame:(NSRect)cellFrame inView:(NSView *)controlView
 {
-    if (_indefinite)
-        return [self drawAnimationInRect:cellFrame];
+    if (_indefinite) {
+        [self drawAnimationInRect:cellFrame];
+        return;
+    }
 
     [super drawWithFrame:cellFrame inView:controlView];
-
 }
 
 #pragma mark -
@@ -317,9 +336,11 @@ static CVReturn DisplayLinkCallback(CVDisplayLinkRef displayLink, const CVTimeSt
 
 - (void)beginAnimating
 {
+    if (!_displayLink)
+        return;
     CVReturn err = CVDisplayLinkStart(_displayLink);
     if (err != kCVReturnSuccess) {
-        // TODO: Handle error
+        return;
     }
     _animationPosition = -(_animationWidth);
     [self setEnabled:NO];
@@ -327,9 +348,9 @@ static CVReturn DisplayLinkCallback(CVDisplayLinkRef displayLink, const CVTimeSt
 
 - (void)endAnimating
 {
-    CVDisplayLinkStop(_displayLink);
+    if (_displayLink)
+        CVDisplayLinkStop(_displayLink);
     [self setEnabled:YES];
-
 }
 
 - (void)setIndefinite:(BOOL)indefinite
@@ -349,6 +370,5 @@ static CVReturn DisplayLinkCallback(CVDisplayLinkRef displayLink, const CVTimeSt
     _isKnobHidden = isKnobHidden;
     [self.controlView setNeedsDisplay:YES];
 }
-
 
 @end

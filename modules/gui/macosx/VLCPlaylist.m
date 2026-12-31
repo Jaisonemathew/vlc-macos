@@ -47,6 +47,7 @@
 #import "VLCPlaylistInfo.h"
 #import "VLCResumeDialogController.h"
 #import "VLCOpenWindowController.h"
+#import "VLCModernTheme.h"
 
 #include <vlc_actions.h>
 #import <vlc_interface.h>
@@ -133,11 +134,11 @@
     NSFont *fontToUse;
     CGFloat rowHeight;
     if (var_InheritBool(getIntf(), "macosx-large-text")) {
-        fontToUse = [NSFont systemFontOfSize:13.];
-        rowHeight = 21.;
+        fontToUse = [NSFont systemFontOfSize:14.];
+        rowHeight = 30.;
     } else {
-        fontToUse = [NSFont systemFontOfSize:11.];
-        rowHeight = 16.;
+        fontToUse = [NSFont systemFontOfSize:12.5];
+        rowHeight = 26.;
     }
 
     NSArray *columns = [_outlineView tableColumns];
@@ -169,7 +170,8 @@
 
     [_outlineView setAllowsEmptySelection: NO];
     [_outlineView registerForDraggedTypes: [NSArray arrayWithObjects:NSFilenamesPboardType, @"VLCPlaylistItemPboardType", nil]];
-    [_outlineView setIntercellSpacing: NSMakeSize (0.0, 1.0)];
+    [_outlineView setGridStyleMask:NSTableViewGridNone];
+    [_outlineView setIntercellSpacing: NSMakeSize (6.0, 2.0)];
 
     [self reloadStyles];
 }
@@ -759,9 +761,9 @@
 
     NSFont *fontToUse;
     if (var_InheritBool(getIntf(), "macosx-large-text"))
-        fontToUse = [NSFont systemFontOfSize:13.];
+        fontToUse = [NSFont systemFontOfSize:14.];
     else
-        fontToUse = [NSFont systemFontOfSize:11.];
+        fontToUse = [NSFont systemFontOfSize:12.5];
 
     BOOL b_is_playing = NO;
     PL_LOCK;
@@ -775,6 +777,34 @@
         [cell setFont: [[NSFontManager sharedFontManager] convertFont:fontToUse toHaveTrait:NSBoldFontMask]];
     else
         [cell setFont: [[NSFontManager sharedFontManager] convertFont:fontToUse toNotHaveTrait:NSBoldFontMask]];
+
+    if ([cell isKindOfClass:[NSTextFieldCell class]]) {
+        NSTextFieldCell *textCell = (NSTextFieldCell *)cell;
+        BOOL isDark = [VLCModernTheme isDarkAppearanceForView:outlineView];
+        NSInteger row = [outlineView rowForItem:item];
+        BOOL isSelected = (row >= 0 && [outlineView isRowSelected:row]);
+
+        if (isSelected) {
+            [textCell setTextColor:[NSColor alternateSelectedControlTextColor]];
+        } else if (b_is_playing) {
+            [textCell setTextColor:[VLCModernTheme accentColorForDark:isDark]];
+        } else {
+            NSString *colId = [tableColumn identifier];
+            BOOL isSecondary = ([colId isEqualToString:DURATION_COLUMN] ||
+                                [colId isEqualToString:ARTIST_COLUMN] ||
+                                [colId isEqualToString:ALBUM_COLUMN] ||
+                                [colId isEqualToString:GENRE_COLUMN] ||
+                                [colId isEqualToString:DATE_COLUMN] ||
+                                [colId isEqualToString:FILESIZE_COLUMN] ||
+                                [colId isEqualToString:URI_COLUMN] ||
+                                [colId isEqualToString:TRACKNUM_COLUMN]);
+            if (@available(macOS 10.10, *)) {
+                [textCell setTextColor:isSecondary ? [NSColor secondaryLabelColor] : [NSColor labelColor]];
+            } else {
+                [textCell setTextColor:isSecondary ? [NSColor colorWithCalibratedWhite:isDark ? 0.65 : 0.42 alpha:1.0] : [NSColor controlTextColor]];
+            }
+        }
+    }
 }
 
 // TODO remove method

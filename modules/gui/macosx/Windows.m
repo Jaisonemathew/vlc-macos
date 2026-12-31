@@ -29,6 +29,7 @@
 #import "VLCVoutView.h"
 #import "CompatibilityFixes.h"
 #import "NSScreen+VLCAdditions.h"
+#import "VLCModernTheme.h"
 
 /*****************************************************************************
  * VLCWindow
@@ -269,6 +270,11 @@
     if (!_darkInterface && self.titlebarView) {
         [self.titlebarView removeFromSuperview];
         self.titlebarView = nil;
+    }
+
+    if (@available(macOS 10.14, *)) {
+        self.titlebarAppearsTransparent = YES;
+        self.backgroundColor = [VLCModernTheme windowBackgroundColorForDark:[VLCModernTheme isDarkAppearance]];
     }
 
     [super awakeFromNib];

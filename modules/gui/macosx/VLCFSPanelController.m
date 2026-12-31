@@ -28,6 +28,9 @@
 #import "VLCCoreInteraction.h"
 #import "CompatibilityFixes.h"
 #import "VLCMain.h"
+#import "VLCModernTheme.h"
+#import "VLCSliderCell.h"
+#import "VLCVolumeSliderCell.h"
 
 @interface VLCFSPanelController () {
     BOOL _isCounting;
@@ -117,6 +120,39 @@ static NSString *kAssociatedFullscreenRect = @"VLCFullscreenAssociatedWindowRect
 
 - (void)setupControls
 {
+    /* Swap slider cells for modern pill scrubber & volume track */
+    if (_timeSlider && ![_timeSlider.cell isKindOfClass:[VLCSliderCell class]]) {
+        NSSliderCell *oldCell = _timeSlider.cell;
+        VLCSliderCell *newCell = [[VLCSliderCell alloc] init];
+        newCell.minValue = oldCell.minValue;
+        newCell.maxValue = oldCell.maxValue;
+        newCell.doubleValue = oldCell.doubleValue;
+        newCell.target = oldCell.target;
+        newCell.action = oldCell.action;
+        newCell.continuous = oldCell.isContinuous;
+        newCell.controlSize = oldCell.controlSize;
+        newCell.enabled = oldCell.isEnabled;
+        [newCell setSliderStyleDark];
+        [newCell setKnobHidden:NO];
+        [_timeSlider setCell:newCell];
+        [VLCModernTheme updateHeightConstraintOfView:_timeSlider toConstant:18.0];
+    }
+
+    if (_volumeSlider && ![_volumeSlider.cell isKindOfClass:[VLCVolumeSliderCell class]]) {
+        NSSliderCell *oldCell = _volumeSlider.cell;
+        VLCVolumeSliderCell *newCell = [[VLCVolumeSliderCell alloc] init];
+        newCell.minValue = oldCell.minValue;
+        newCell.maxValue = oldCell.maxValue;
+        newCell.doubleValue = oldCell.doubleValue;
+        newCell.target = oldCell.target;
+        newCell.action = oldCell.action;
+        newCell.continuous = oldCell.isContinuous;
+        newCell.controlSize = oldCell.controlSize;
+        newCell.enabled = oldCell.isEnabled;
+        [newCell setSliderStyleDark];
+        [_volumeSlider setCell:newCell];
+    }
+
     /* Setup translations for buttons */
     setupButton(_playPauseButton,
                 _NS("Play/Pause"),
@@ -143,6 +179,143 @@ static NSString *kAssociatedFullscreenRect = @"VLCFullscreenAssociatedWindowRect
                 _NS("Position"),
                 _NS("Adjust the current playback position"));
 
+    /* Modern SF Symbol HUD icons & hover pills */
+    NSColor *hudTint = [NSColor colorWithCalibratedWhite:0.95 alpha:0.92];
+    NSColor *hudPressedTint = [NSColor whiteColor];
+    NSSize navSize = NSMakeSize(32.0, 28.0);
+
+    [_previousButton setImage:[VLCModernTheme symbolImageNamed:@"backward.end.fill"
+                                                     pointSize:15.0
+                                                        weight:VLCModernIconWeightMedium
+                                                    canvasSize:navSize
+                                                     tintColor:hudTint
+                                                backgroundFill:nil
+                                                  cornerRadius:0]];
+    [_previousButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"backward.end.fill"
+                                                              pointSize:15.0
+                                                                 weight:VLCModernIconWeightMedium
+                                                             canvasSize:navSize
+                                                              tintColor:hudPressedTint
+                                                         backgroundFill:nil
+                                                           cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:_previousButton dark:YES cornerRadius:8.0];
+
+    [_backwardButton setImage:[VLCModernTheme symbolImageNamed:@"backward.fill"
+                                                     pointSize:15.0
+                                                        weight:VLCModernIconWeightMedium
+                                                    canvasSize:navSize
+                                                     tintColor:hudTint
+                                                backgroundFill:nil
+                                                  cornerRadius:0]];
+    [_backwardButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"backward.fill"
+                                                              pointSize:15.0
+                                                                 weight:VLCModernIconWeightMedium
+                                                             canvasSize:navSize
+                                                              tintColor:hudPressedTint
+                                                         backgroundFill:nil
+                                                           cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:_backwardButton dark:YES cornerRadius:8.0];
+
+    NSSize playSize = NSMakeSize(34.0, 34.0);
+    [_playPauseButton setBordered:NO];
+    [_playPauseButton setWantsLayer:YES];
+    _playPauseButton.layer.cornerRadius = 17.0;
+    _playPauseButton.layer.masksToBounds = YES;
+    if (@available(macOS 10.8, *)) {
+        _playPauseButton.layer.backgroundColor = [NSColor clearColor].CGColor;
+    }
+    [_playPauseButton setImage:[VLCModernTheme playHeroImagePaused:NO pressed:NO dark:YES size:playSize]];
+    [_playPauseButton setAlternateImage:[VLCModernTheme playHeroImagePaused:YES pressed:NO dark:YES size:playSize]];
+
+    [_forwardButton setImage:[VLCModernTheme symbolImageNamed:@"forward.fill"
+                                                    pointSize:15.0
+                                                       weight:VLCModernIconWeightMedium
+                                                   canvasSize:navSize
+                                                    tintColor:hudTint
+                                               backgroundFill:nil
+                                                 cornerRadius:0]];
+    [_forwardButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"forward.fill"
+                                                             pointSize:15.0
+                                                                weight:VLCModernIconWeightMedium
+                                                            canvasSize:navSize
+                                                             tintColor:hudPressedTint
+                                                        backgroundFill:nil
+                                                          cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:_forwardButton dark:YES cornerRadius:8.0];
+
+    [_nextButton setImage:[VLCModernTheme symbolImageNamed:@"forward.end.fill"
+                                                 pointSize:15.0
+                                                    weight:VLCModernIconWeightMedium
+                                                canvasSize:navSize
+                                                 tintColor:hudTint
+                                            backgroundFill:nil
+                                              cornerRadius:0]];
+    [_nextButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"forward.end.fill"
+                                                          pointSize:15.0
+                                                             weight:VLCModernIconWeightMedium
+                                                         canvasSize:navSize
+                                                          tintColor:hudPressedTint
+                                                     backgroundFill:nil
+                                                       cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:_nextButton dark:YES cornerRadius:8.0];
+
+    NSSize fsSize = NSMakeSize(28.0, 28.0);
+    [_fullscreenButton setImage:[VLCModernTheme symbolImageNamed:@"arrow.down.right.and.arrow.up.left"
+                                                       pointSize:14.0
+                                                          weight:VLCModernIconWeightMedium
+                                                      canvasSize:fsSize
+                                                       tintColor:hudTint
+                                                  backgroundFill:nil
+                                                    cornerRadius:0]];
+    [_fullscreenButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"arrow.down.right.and.arrow.up.left"
+                                                                pointSize:14.0
+                                                                   weight:VLCModernIconWeightMedium
+                                                               canvasSize:fsSize
+                                                                tintColor:hudPressedTint
+                                                           backgroundFill:nil
+                                                             cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:_fullscreenButton dark:YES cornerRadius:8.0];
+
+    // Style speaker sibling button next to volume slider
+    if (_volumeSlider.superview) {
+        for (NSView *subview in _volumeSlider.superview.subviews) {
+            if ([subview isKindOfClass:[NSButton class]]) {
+                NSButton *speakerBtn = (NSButton *)subview;
+                NSSize spkSize = NSMakeSize(24.0, 20.0);
+                [speakerBtn setImage:[VLCModernTheme symbolImageNamed:@"speaker.wave.2.fill"
+                                                            pointSize:13.0
+                                                               weight:VLCModernIconWeightMedium
+                                                           canvasSize:spkSize
+                                                            tintColor:hudTint
+                                                       backgroundFill:nil
+                                                         cornerRadius:0]];
+                [speakerBtn setAlternateImage:[VLCModernTheme symbolImageNamed:@"speaker.slash.fill"
+                                                                     pointSize:13.0
+                                                                        weight:VLCModernIconWeightMedium
+                                                                    canvasSize:spkSize
+                                                                     tintColor:[VLCModernTheme accentColorForDark:YES]
+                                                                backgroundFill:nil
+                                                                  cornerRadius:0]];
+                [VLCModernTheme applyModernButtonStyling:speakerBtn dark:YES cornerRadius:6.0];
+                if (!speakerBtn.action) {
+                    speakerBtn.target = self;
+                    speakerBtn.action = @selector(toggleMute:);
+                }
+                break;
+            }
+        }
+    }
+
+    // Modern HUD typography
+    if (@available(macOS 10.11, *)) {
+        self.mediaTitle.font = [NSFont systemFontOfSize:13.0 weight:NSFontWeightMedium];
+        self.elapsedTime.font = [NSFont monospacedDigitSystemFontOfSize:11.5 weight:NSFontWeightMedium];
+        self.remainingOrTotalTime.font = [NSFont monospacedDigitSystemFontOfSize:11.5 weight:NSFontWeightMedium];
+    }
+    self.mediaTitle.textColor = [NSColor colorWithCalibratedWhite:1.0 alpha:0.95];
+    self.elapsedTime.textColor = [NSColor colorWithCalibratedWhite:1.0 alpha:0.72];
+    self.remainingOrTotalTime.textColor = [NSColor colorWithCalibratedWhite:1.0 alpha:0.72];
+
     /* Setup other controls */
     [_volumeSlider setMaxValue:[[VLCCoreInteraction sharedInstance] maxVolume]];
     [_volumeSlider setIntValue:AOUT_VOLUME_DEFAULT];
@@ -153,6 +326,11 @@ static NSString *kAssociatedFullscreenRect = @"VLCFullscreenAssociatedWindowRect
      * so the state is shared between those.
      */
     [_remainingOrTotalTime setRemainingIdentifier:@"DisplayTimeAsTimeRemaining"];
+}
+
+- (IBAction)toggleMute:(id)sender
+{
+    [[VLCCoreInteraction sharedInstance] toggleMute];
 }
 
 #undef setupButton
@@ -339,7 +517,7 @@ static NSString *kAssociatedFullscreenRect = @"VLCFullscreenAssociatedWindowRect
     [self stopAutohideTimer];
     [NSAnimationContext runAnimationGroup:^(NSAnimationContext * _Nonnull context) {
         _isFadingIn = YES;
-        [context setDuration:0.4f];
+        [context setDuration:0.22f];
         [[self.window animator] setAlphaValue:1.0f];
     } completionHandler:^{
         _isFadingIn = NO;
@@ -350,7 +528,7 @@ static NSString *kAssociatedFullscreenRect = @"VLCFullscreenAssociatedWindowRect
 - (void)fadeOut
 {
     [NSAnimationContext runAnimationGroup:^(NSAnimationContext * _Nonnull context) {
-        [context setDuration:0.4f];
+        [context setDuration:0.32f];
         [[self.window animator] setAlphaValue:0.0f];
     } completionHandler:nil];
 }
@@ -489,7 +667,7 @@ static NSString *kAssociatedFullscreenRect = @"VLCFullscreenAssociatedWindowRect
  */
 - (NSImage *)maskImageWithBounds:(NSRect)bounds
 {
-    static const float radius = 8.0;
+    static const float radius = 16.0;
     NSImage *img = [NSImage imageWithSize:bounds.size flipped:YES drawingHandler:^BOOL(NSRect dstRect) {
         NSBezierPath *path = [NSBezierPath bezierPathWithRoundedRect:bounds xRadius:radius yRadius:radius];
         [[NSColor blackColor] setFill];
@@ -515,13 +693,26 @@ static NSString *kAssociatedFullscreenRect = @"VLCFullscreenAssociatedWindowRect
     NSVisualEffectView *view = [[NSVisualEffectView alloc] initWithFrame:self.window.contentView.frame];
     [view setMaskImage:[self maskImageWithBounds:self.window.contentView.bounds]];
     [view setBlendingMode:NSVisualEffectBlendingModeBehindWindow];
-    [view setMaterial:NSVisualEffectMaterialDark];
+    if (@available(macOS 10.14, *)) {
+        [view setMaterial:NSVisualEffectMaterialHUDWindow];
+    } else {
+        [view setMaterial:NSVisualEffectMaterialDark];
+    }
     [view setState:NSVisualEffectStateActive];
     [view setAutoresizesSubviews:YES];
+
+    [self.window setHasShadow:YES];
 
     /* Inject view in view hierarchy */
     [self.window setContentView:view];
     [_controlsView setAppearance:[NSAppearance appearanceNamed:NSAppearanceNameVibrantDark]];
+    [_controlsView setWantsLayer:YES];
+    _controlsView.layer.cornerRadius = 16.0;
+    _controlsView.layer.borderWidth = 1.0;
+    if (@available(macOS 10.8, *)) {
+        _controlsView.layer.borderColor = [NSColor colorWithCalibratedWhite:1.0 alpha:0.14].CGColor;
+    }
+    _controlsView.layer.masksToBounds = YES;
     [self.window.contentView addSubview:_controlsView];
 }
 #pragma clang diagnostic pop

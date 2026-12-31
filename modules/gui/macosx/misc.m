@@ -29,6 +29,7 @@
 #import "VLCMainMenu.h"
 #import "VLCControlsBarCommon.h"
 #import "VLCCoreInteraction.h"
+#import "VLCModernTheme.h"
 #import <vlc_actions.h>
 
 /*****************************************************************************
@@ -55,6 +56,16 @@
 @end
 
 @implementation VLCDragDropView
+
+- (id)initWithCoder:(NSCoder *)coder
+{
+    self = [super initWithCoder:coder];
+    if (self) {
+        [self setDrawBorder:YES];
+    }
+
+    return self;
+}
 
 - (id)initWithFrame:(NSRect)frame
 {
@@ -136,11 +147,47 @@
 
 - (void)drawRect:(NSRect)dirtyRect
 {
-    if ([self drawBorder] && b_activeDragAndDrop) {
-        NSRect frameRect = [self bounds];
+    BOOL dark = [VLCModernTheme isDarkAppearanceForView:self];
 
-        [[NSColor selectedControlColor] set];
-        NSFrameRectWithWidthUsingOperation(frameRect, 2., NSCompositeSourceOver);
+    if (_drawModernCard) {
+        NSRect cardRect = NSInsetRect(self.bounds, 24.0, 20.0);
+        if (cardRect.size.width > 40.0 && cardRect.size.height > 40.0) {
+            NSBezierPath *cardPath = [NSBezierPath bezierPathWithRoundedRect:cardRect
+                                                                     xRadius:16.0
+                                                                     yRadius:16.0];
+            if (b_activeDragAndDrop) {
+                NSColor *accent = [VLCModernTheme accentColorForDark:dark];
+                [[accent colorWithAlphaComponent:0.09] setFill];
+                [cardPath fill];
+
+                [[accent colorWithAlphaComponent:0.90] setStroke];
+                [cardPath setLineWidth:2.0];
+                [cardPath stroke];
+            } else {
+                NSColor *surface = dark
+                    ? [NSColor colorWithCalibratedWhite:1.0 alpha:0.03]
+                    : [NSColor colorWithCalibratedWhite:0.0 alpha:0.025];
+                [surface setFill];
+                [cardPath fill];
+
+                NSColor *border = dark
+                    ? [NSColor colorWithCalibratedWhite:1.0 alpha:0.11]
+                    : [NSColor colorWithCalibratedWhite:0.0 alpha:0.11];
+                [border setStroke];
+                CGFloat pattern[] = { 5.0, 5.0 };
+                [cardPath setLineDash:pattern count:2 phase:0.0];
+                [cardPath setLineWidth:1.0];
+                [cardPath stroke];
+            }
+        }
+    } else if ([self drawBorder] && b_activeDragAndDrop) {
+        NSRect frameRect = NSInsetRect([self bounds], 2.0, 2.0);
+        NSBezierPath *borderPath = [NSBezierPath bezierPathWithRoundedRect:frameRect
+                                                                   xRadius:6.0
+                                                                   yRadius:6.0];
+        [[VLCModernTheme accentColorForDark:dark] setStroke];
+        [borderPath setLineWidth:2.0];
+        [borderPath stroke];
     }
 
     [super drawRect:dirtyRect];
@@ -157,7 +204,7 @@
 // Custom color for the dividers
 - (NSColor *)dividerColor
 {
-    return [NSColor colorWithCalibratedRed:.60 green:.60 blue:.60 alpha:1.];
+    return [VLCModernTheme hairlineColorForDark:[VLCModernTheme isDarkAppearanceForView:self]];
 }
 
 // Custom thickness for the divider

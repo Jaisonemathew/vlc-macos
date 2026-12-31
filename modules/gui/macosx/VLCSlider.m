@@ -25,6 +25,11 @@
 #import "VLCSliderCell.h"
 #import "CompatibilityFixes.h"
 
+@interface VLCSlider () {
+    NSTrackingArea *_trackingArea;
+}
+@end
+
 @implementation VLCSlider
 
 - (instancetype)initWithCoder:(NSCoder *)coder
@@ -49,6 +54,38 @@
         }
     }
     return self;
+}
+
+- (void)updateTrackingAreas
+{
+    [super updateTrackingAreas];
+    if (_trackingArea) {
+        [self removeTrackingArea:_trackingArea];
+    }
+    NSTrackingAreaOptions options = NSTrackingMouseEnteredAndExited |
+                                    NSTrackingInVisibleRect |
+                                    NSTrackingActiveInActiveApp;
+    _trackingArea = [[NSTrackingArea alloc] initWithRect:NSZeroRect
+                                                 options:options
+                                                   owner:self
+                                                userInfo:nil];
+    [self addTrackingArea:_trackingArea];
+}
+
+- (void)mouseEntered:(NSEvent *)event
+{
+    if ([self.cell isKindOfClass:[VLCSliderCell class]]) {
+        ((VLCSliderCell *)self.cell).hovered = YES;
+        [self setNeedsDisplay:YES];
+    }
+}
+
+- (void)mouseExited:(NSEvent *)event
+{
+    if ([self.cell isKindOfClass:[VLCSliderCell class]]) {
+        ((VLCSliderCell *)self.cell).hovered = NO;
+        [self setNeedsDisplay:YES];
+    }
 }
 
 + (Class)cellClass

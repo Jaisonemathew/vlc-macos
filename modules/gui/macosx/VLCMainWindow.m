@@ -48,6 +48,7 @@
 #import "VLCMainWindowControlsBar.h"
 #import "VLCVoutView.h"
 #import "VLCVoutWindowController.h"
+#import "VLCModernTheme.h"
 
 
 @interface VLCMainWindow() <NSWindowDelegate, NSAnimationDelegate, NSSplitViewDelegate>
@@ -70,11 +71,16 @@
     BOOL b_podcastView_displayed;
 
     NSRect frameBeforePlayback;
+
+    NSView *_sidebarEffectView;
+    NSView *_headerHairlineView;
+    NSTextField *_dropzoneSubtitleLabel;
 }
 - (void)makeSplitViewVisible;
 - (void)makeSplitViewHidden;
 - (void)showPodcastControls;
 - (void)hidePodcastControls;
+- (void)applyModernWindowStyling;
 @end
 
 static const float f_min_window_height = 307.;
@@ -197,22 +203,16 @@ static const float f_min_window_height = 307.;
 
     // Dropzone
     [_dropzoneLabel setStringValue:_NS("Drop media here")];
-    if (@available(macOS 10.14, *)) {
+    if (@available(macOS 10_14, *)) {
         NSApplication *app = [NSApplication sharedApplication];
-        if ([app.effectiveAppearance.name isEqualToString:NSAppearanceNameDarkAqua]) {
-            [_dropzoneImageView setImage:[NSImage imageNamed:@"mj-dropzone-dark"]];
-        } else {
-            [_dropzoneImageView setImage:imageFromRes(@"dropzone")];
-        }
         [app addObserver:self
               forKeyPath:@"effectiveAppearance"
                  options:0
                  context:nil];
         self.dropzoneBackgroundImageView.hidden = YES;
-    } else {
-        [_dropzoneImageView setImage:imageFromRes(@"dropzone")];
     }
     [_dropzoneButton setTitle:_NS("Open media...")];
+    [self applyModernWindowStyling];
     [_dropzoneButton.cell accessibilitySetOverrideValue:_NS("Open a dialog to select the media to play")
                                            forAttribute:NSAccessibilityDescriptionAttribute];
 
@@ -304,6 +304,184 @@ static const float f_min_window_height = 307.;
 
 #pragma mark -
 #pragma mark appearance management
+
+- (void)applyModernWindowStyling
+{
+    BOOL isDark = [VLCModernTheme isDarkAppearance];
+
+    if (@available(macOS 10.14, *)) {
+        self.titlebarAppearsTransparent = YES;
+    }
+    self.backgroundColor = [VLCModernTheme windowBackgroundColorForDark:isDark];
+
+    // Sidebar vibrancy
+    if (@available(macOS 10.10, *)) {
+        if (!_sidebarEffectView && _splitViewLeft) {
+            NSVisualEffectView *effectView = [[NSVisualEffectView alloc] initWithFrame:_splitViewLeft.bounds];
+            effectView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+            effectView.blendingMode = NSVisualEffectBlendingModeBehindWindow;
+            effectView.state = NSVisualEffectStateFollowsWindowActiveState;
+            _sidebarEffectView = effectView;
+            [_splitViewLeft addSubview:_sidebarEffectView positioned:NSWindowBelow relativeTo:nil];
+        }
+        if (_sidebarEffectView) {
+            NSVisualEffectView *effectView = (NSVisualEffectView *)_sidebarEffectView;
+            if (@available(macOS 10.14, *)) {
+                effectView.material = NSVisualEffectMaterialSidebar;
+            } else {
+                effectView.material = isDark ? NSVisualEffectMaterialDark : NSVisualEffectMaterialLight;
+            }
+        }
+    }
+    [_sidebarScrollView setDrawsBackground:NO];
+    [_sidebarScrollView setBorderType:NSNoBorder];
+    [_sidebarView setBackgroundColor:[NSColor clearColor]];
+    [_sidebarView setRowHeight:28.0];
+
+    // Header bar
+    NSView *headerBar = _categoryLabel.superview;
+    if (headerBar) {
+        for (NSView *subview in headerBar.subviews) {
+            if ([subview isKindOfClass:[NSImageView class]]) {
+                subview.hidden = YES;
+            }
+        }
+        [VLCModernTheme updateHeightConstraintOfView:headerBar toConstant:38.0];
+        [headerBar setWantsLayer:YES];
+        if (@available(macOS 10.8, *)) {
+            headerBar.layer.backgroundColor = [VLCModernTheme headerBackgroundColorForDark:isDark].CGColor;
+        }
+
+        if (!_headerHairlineView) {
+            _headerHairlineView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, headerBar.bounds.size.width, 1.0)];
+            _headerHairlineView.translatesAutoresizingMaskIntoConstraints = NO;
+            [_headerHairlineView setWantsLayer:YES];
+            [headerBar addSubview:_headerHairlineView];
+            [headerBar addConstraints:@[
+                [NSLayoutConstraint constraintWithItem:_headerHairlineView
+                                             attribute:NSLayoutAttributeLeading
+                                             relatedBy:NSLayoutRelationEqual
+                                                toItem:headerBar
+                                             attribute:NSLayoutAttributeLeading
+                                            multiplier:1.0
+                                              constant:0.0],
+                [NSLayoutConstraint constraintWithItem:_headerHairlineView
+                                             attribute:NSLayoutAttributeTrailing
+                                             relatedBy:NSLayoutRelationEqual
+                                                toItem:headerBar
+                                             attribute:NSLayoutAttributeTrailing
+                                            multiplier:1.0
+                                              constant:0.0],
+                [NSLayoutConstraint constraintWithItem:_headerHairlineView
+                                             attribute:NSLayoutAttributeBottom
+                                             relatedBy:NSLayoutRelationEqual
+                                                toItem:headerBar
+                                             attribute:NSLayoutAttributeBottom
+                                            multiplier:1.0
+                                              constant:0.0],
+                [NSLayoutConstraint constraintWithItem:_headerHairlineView
+                                             attribute:NSLayoutAttributeHeight
+                                             relatedBy:NSLayoutRelationEqual
+                                                toItem:nil
+                                             attribute:NSLayoutAttributeNotAnAttribute
+                                            multiplier:1.0
+                                              constant:1.0]
+            ]];
+        }
+        if (@available(macOS 10.8, *)) {
+            _headerHairlineView.layer.backgroundColor = [VLCModernTheme hairlineColorForDark:isDark].CGColor;
+        }
+    }
+
+    if (_categoryLabel) {
+        if (@available(macOS 10.11, *)) {
+            _categoryLabel.font = [NSFont systemFontOfSize:13.5 weight:NSFontWeightSemibold];
+        } else {
+            _categoryLabel.font = [NSFont boldSystemFontOfSize:13.0];
+        }
+        if (@available(macOS 10.10, *)) {
+            _categoryLabel.textColor = [NSColor labelColor];
+        }
+    }
+
+    if (_searchField) {
+        [VLCModernTheme updateWidthConstraintOfView:_searchField toConstant:185.0];
+    }
+
+    // Podcast bar
+    if (_podcastView) {
+        for (NSView *subview in _podcastView.subviews) {
+            if ([subview isKindOfClass:[NSImageView class]]) {
+                subview.hidden = YES;
+            }
+        }
+        [VLCModernTheme updateHeightConstraintOfView:_podcastView toConstant:34.0];
+        [_podcastView setWantsLayer:YES];
+        if (@available(macOS 10.8, *)) {
+            _podcastView.layer.backgroundColor = [VLCModernTheme headerBackgroundColorForDark:isDark].CGColor;
+        }
+    }
+
+    // Dropzone
+    _dropzoneBackgroundImageView.hidden = YES;
+    if ([_dropzoneBox.superview isKindOfClass:[VLCDragDropView class]]) {
+        VLCDragDropView *dragView = (VLCDragDropView *)_dropzoneBox.superview;
+        dragView.drawModernCard = YES;
+        [dragView setNeedsDisplay:YES];
+    }
+    [_dropzoneImageView setImage:[VLCModernTheme dropzoneEmblemImageForDark:isDark]];
+    if (@available(macOS 10.11, *)) {
+        _dropzoneLabel.font = [NSFont systemFontOfSize:17.5 weight:NSFontWeightSemibold];
+    } else {
+        _dropzoneLabel.font = [NSFont boldSystemFontOfSize:17.0];
+    }
+    if (@available(macOS 10.10, *)) {
+        _dropzoneLabel.textColor = [NSColor labelColor];
+    }
+
+    NSView *dropzoneContent = _dropzoneBox.contentView;
+    if (!_dropzoneSubtitleLabel && dropzoneContent && _dropzoneLabel) {
+        _dropzoneSubtitleLabel = [[NSTextField alloc] initWithFrame:NSZeroRect];
+        _dropzoneSubtitleLabel.translatesAutoresizingMaskIntoConstraints = NO;
+        _dropzoneSubtitleLabel.editable = NO;
+        _dropzoneSubtitleLabel.selectable = NO;
+        _dropzoneSubtitleLabel.bordered = NO;
+        _dropzoneSubtitleLabel.drawsBackground = NO;
+        _dropzoneSubtitleLabel.alignment = NSCenterTextAlignment;
+        _dropzoneSubtitleLabel.stringValue = _NS("Drag & drop videos, audio, or playlists");
+        [dropzoneContent addSubview:_dropzoneSubtitleLabel];
+        [dropzoneContent addConstraints:@[
+            [NSLayoutConstraint constraintWithItem:_dropzoneSubtitleLabel
+                                         attribute:NSLayoutAttributeCenterX
+                                         relatedBy:NSLayoutRelationEqual
+                                            toItem:dropzoneContent
+                                         attribute:NSLayoutAttributeCenterX
+                                        multiplier:1.0
+                                          constant:0.0],
+            [NSLayoutConstraint constraintWithItem:_dropzoneSubtitleLabel
+                                         attribute:NSLayoutAttributeTop
+                                         relatedBy:NSLayoutRelationEqual
+                                            toItem:_dropzoneLabel
+                                         attribute:NSLayoutAttributeBottom
+                                        multiplier:1.0
+                                          constant:6.0]
+        ]];
+    }
+    if (_dropzoneSubtitleLabel) {
+        _dropzoneSubtitleLabel.font = [NSFont systemFontOfSize:12.0];
+        if (@available(macOS 10.10, *)) {
+            _dropzoneSubtitleLabel.textColor = [NSColor secondaryLabelColor];
+        } else {
+            _dropzoneSubtitleLabel.textColor = [NSColor colorWithCalibratedWhite:isDark ? 0.65 : 0.42 alpha:1.0];
+        }
+    }
+
+    [VLCModernTheme stylePrimaryPillButton:_dropzoneButton dark:isDark];
+
+    // Playlist scroll view
+    [_playlistScrollView setBorderType:NSNoBorder];
+    [_splitView setNeedsDisplay:YES];
+}
 
 // Show split view and hide the video view
 - (void)makeSplitViewVisible
@@ -659,11 +837,7 @@ static const float f_min_window_height = 307.;
                        context:(void *)context
 {
     if (@available(macOS 10_14, *)) {
-        if ([[[NSApplication sharedApplication] effectiveAppearance].name isEqualToString:NSAppearanceNameDarkAqua]) {
-            [_dropzoneImageView setImage:[NSImage imageNamed:@"mj-dropzone-dark"]];
-        } else {
-            [_dropzoneImageView setImage:imageFromRes(@"dropzone")];
-        }
+        [self applyModernWindowStyling];
         [self.sidebarDataSource reloadSidebar];
     }
 }

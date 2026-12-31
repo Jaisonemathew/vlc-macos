@@ -25,11 +25,10 @@
 #import "VLCBottomBarView.h"
 #import "CompatibilityFixes.h"
 #import "NSGradient+VLCAdditions.h"
+#import "VLCModernTheme.h"
 
 @interface VLCBottomBarView () {
-    NSBezierPath *_rectanglePath;
-    NSBezierPath *_separatorPath;
-    NSRect _oldBounds;
+    NSView *_effectView;
 }
 
 @end
@@ -62,7 +61,7 @@
 {
     self = [super init];
 
-    if (self ) {
+    if (self) {
         [self commonInit];
     }
 
@@ -71,74 +70,66 @@
 
 - (void)commonInit
 {
-    _lightGradient = [[NSGradient alloc] initWithStartingColor:[NSColor colorWithSRGBRed:0.90 green:0.90 blue:0.90 alpha:1.0]
-                                                   endingColor:[NSColor colorWithSRGBRed:0.82 green:0.82 blue:0.82 alpha:1.0]];
-    _lightStroke = [NSColor colorWithSRGBRed:0.65 green:0.65 blue:0.65 alpha:1.0];
+    _isDark = [VLCModernTheme isDarkAppearanceForView:self];
 
-    if (OSX_MOJAVE_AND_HIGHER) {
-        _darkGradient = [[NSGradient alloc] initWithStartingColor:[NSColor colorWithSRGBRed:0.27 green:0.27 blue:0.27 alpha:1.0]
-                                                      endingColor:[NSColor colorWithSRGBRed:0.22 green:0.22 blue:0.22 alpha:1.0]];
-        _darkStroke = [NSColor colorWithSRGBRed:0.17 green:0.17 blue:0.18 alpha:1.0];
-    } else {
-        _darkGradient = [[NSGradient alloc] initWithStartingColor:[NSColor colorWithSRGBRed:0.24 green:0.24 blue:0.24 alpha:1.0]
-                                                      endingColor:[NSColor colorWithSRGBRed:0.07 green:0.07 blue:0.07 alpha:1.0]];
-        _darkStroke = [NSColor blackColor];
-    }
+    _lightGradient = [[NSGradient alloc] initWithStartingColor:[NSColor colorWithSRGBRed:0.96 green:0.96 blue:0.97 alpha:1.0]
+                                                   endingColor:[NSColor colorWithSRGBRed:0.94 green:0.94 blue:0.95 alpha:1.0]];
+    _lightStroke = [VLCModernTheme hairlineColorForDark:NO];
+
+    _darkGradient = [[NSGradient alloc] initWithStartingColor:[NSColor colorWithSRGBRed:0.11 green:0.11 blue:0.125 alpha:1.0]
+                                                  endingColor:[NSColor colorWithSRGBRed:0.09 green:0.09 blue:0.105 alpha:1.0]];
+    _darkStroke = [VLCModernTheme hairlineColorForDark:YES];
+
+    [self installVisualEffectViewIfNeeded];
 
     if (@available(macOS 10.14, *)) {
         [self viewDidChangeEffectiveAppearance];
     }
 }
 
-- (void)calculatePaths
+- (void)awakeFromNib
 {
-    if (CGRectEqualToRect(_oldBounds, self.bounds))
+    [super awakeFromNib];
+    [self installVisualEffectViewIfNeeded];
+    [VLCModernTheme updateHeightConstraintOfView:self toConstant:50.0];
+}
+
+- (void)installVisualEffectViewIfNeeded
+{
+    if (_effectView)
         return;
 
-    _oldBounds = self.bounds;
-
-    NSRect barRect = _oldBounds;
-    CGFloat rectangleCornerRadius = 4;
-
-    // Calculate bottom bar path
-    NSRect rectangleInnerRect = NSInsetRect(barRect, rectangleCornerRadius, rectangleCornerRadius);
-
-    _rectanglePath = [NSBezierPath bezierPath];
-    [_rectanglePath appendBezierPathWithArcWithCenter: NSMakePoint(NSMinX(rectangleInnerRect), NSMinY(rectangleInnerRect)) radius: rectangleCornerRadius startAngle: 180 endAngle: 270];
-    [_rectanglePath appendBezierPathWithArcWithCenter: NSMakePoint(NSMaxX(rectangleInnerRect), NSMinY(rectangleInnerRect)) radius: rectangleCornerRadius startAngle: 270 endAngle: 360];
-    [_rectanglePath lineToPoint: NSMakePoint(NSMaxX(barRect), NSMaxY(barRect))];
-    [_rectanglePath lineToPoint: NSMakePoint(NSMinX(barRect), NSMaxY(barRect))];
-    [_rectanglePath closePath];
-
-    // Calculate bottom bar separator stroke
-    _separatorPath = [NSBezierPath bezierPath];
-    [_separatorPath moveToPoint:NSMakePoint(NSMinX(barRect), NSMaxY(barRect) - 0.5)];
-    [_separatorPath lineToPoint:NSMakePoint(NSMaxX(barRect), NSMaxY(barRect) - 0.5)];
-    [_separatorPath setLineWidth:1.0];
-    [_separatorPath stroke];
+    if (@available(macOS 10.10, *)) {
+        NSVisualEffectView *effectView = [[NSVisualEffectView alloc] initWithFrame:self.bounds];
+        effectView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+        effectView.blendingMode = NSVisualEffectBlendingModeWithinWindow;
+        effectView.state = NSVisualEffectStateFollowsWindowActiveState;
+        if (@available(macOS 10.14, *)) {
+            effectView.material = NSVisualEffectMaterialHeaderView;
+        } else {
+            effectView.material = _isDark ? NSVisualEffectMaterialDark : NSVisualEffectMaterialLight;
+        }
+        _effectView = effectView;
+        [self addSubview:_effectView positioned:NSWindowBelow relativeTo:nil];
+    }
 }
 
 - (void)drawRect:(NSRect)dirtyRect
 {
-    [self calculatePaths];
-
     NSRect barRect = self.bounds;
-
     if (NSIsEmptyRect(barRect))
         return;
 
-    [[NSColor clearColor] setFill];
-    NSRectFill(barRect);
+    NSColor *tintColor = _isDark
+        ? [NSColor colorWithSRGBRed:0.086 green:0.086 blue:0.102 alpha:0.72]
+        : [NSColor colorWithSRGBRed:0.965 green:0.965 blue:0.976 alpha:0.78];
+    [tintColor setFill];
+    NSRectFillUsingOperation(barRect, NSCompositeSourceOver);
 
-    if (_isDark) {
-        [_darkGradient vlc_safeDrawInBezierPath:_rectanglePath angle:270.0];
-        [_darkStroke setStroke];
-    } else {
-        [_lightGradient vlc_safeDrawInBezierPath:_rectanglePath angle:270.0];
-        [_lightStroke setStroke];
-    }
-
-    [_separatorPath stroke];
+    // Crisp 1pt top hairline separator
+    NSRect separatorRect = NSMakeRect(NSMinX(barRect), NSMaxY(barRect) - 1.0, NSWidth(barRect), 1.0);
+    [[VLCModernTheme hairlineColorForDark:_isDark] setFill];
+    NSRectFillUsingOperation(separatorRect, NSCompositeSourceOver);
 }
 
 - (BOOL)isFlipped
@@ -149,11 +140,10 @@
 - (void)viewDidChangeEffectiveAppearance
 {
     if (@available(macOS 10_14, *)) {
-        if ([self.effectiveAppearance.name isEqualToString:NSAppearanceNameDarkAqua])
-            [self setDark:YES];
-        else
-            [self setDark:NO];
-
+        _isDark = [VLCModernTheme isDarkAppearanceForView:self];
+        if (_effectView) {
+            ((NSVisualEffectView *)_effectView).material = NSVisualEffectMaterialHeaderView;
+        }
         [self setNeedsDisplay:YES];
     }
 }

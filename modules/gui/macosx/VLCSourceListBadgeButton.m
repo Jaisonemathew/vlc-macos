@@ -39,6 +39,9 @@
     if (self) {
         [(NSButtonCell*)[self cell] setShowsStateBy:0];
         [(NSButtonCell*)[self cell] setHighlightsBy:0];
+        if (@available(macOS 10.11, *)) {
+            self.font = [NSFont monospacedDigitSystemFontOfSize:10.5 weight:NSFontWeightSemibold];
+        }
     }
 
     return self;

@@ -28,6 +28,7 @@
 #import "VLCMainMenu.h"
 #import "VLCPlaylist.h"
 #import "CompatibilityFixes.h"
+#import "VLCModernTheme.h"
 
 /*****************************************************************************
  * VLCControlsBarCommon
@@ -67,7 +68,7 @@
     _darkInterface = var_InheritBool(getIntf(), "macosx-interfacestyle");
     if (@available(macOS 10_14, *)) {
         NSApplication *app = [NSApplication sharedApplication];
-        _darkInterface = [app.effectiveAppearance.name isEqualToString:NSAppearanceNameDarkAqua];
+        _darkInterface = [VLCModernTheme isDarkAppearance];
 
         [app addObserver:self
               forKeyPath:@"effectiveAppearance"
@@ -77,6 +78,13 @@
     _nativeFullscreenMode = var_InheritBool(getIntf(), "macosx-nativefullscreenmode");
 
     [self.dropView setDrawBorder: NO];
+
+    [VLCModernTheme updateHeightConstraintOfView:self.timeSlider toConstant:18.0];
+    [VLCModernTheme updateHeightConstraintOfView:self.playButton toConstant:32.0];
+    [VLCModernTheme updateHeightConstraintOfView:self.backwardButton toConstant:32.0];
+    [VLCModernTheme updateHeightConstraintOfView:self.forwardButton toConstant:32.0];
+    [VLCModernTheme updateHeightConstraintOfView:self.fullscreenButton toConstant:32.0];
+    [VLCModernTheme updateHeightConstraintOfView:self.playButton.superview toConstant:32.0];
 
     [self.playButton setToolTip: _NS("Play")];
     [[self.playButton cell] accessibilitySetOverrideValue:[self.playButton toolTip] forAttribute:NSAccessibilityDescriptionAttribute];
@@ -94,6 +102,8 @@
     [[self.timeSlider cell] accessibilitySetOverrideValue:[self.timeSlider toolTip] forAttribute:NSAccessibilityTitleAttribute];
     if (_darkInterface)
         [self.timeSlider setSliderStyleDark];
+    else
+        [self.timeSlider setSliderStyleLight];
 
     [self.fullscreenButton setToolTip: _NS("Fullscreen")];
     [[self.fullscreenButton cell] accessibilitySetOverrideValue:[self.fullscreenButton toolTip] forAttribute:NSAccessibilityDescriptionAttribute];
@@ -106,7 +116,11 @@
         [self setDarkButtonImageSet];
     }
 
-    [self.timeField setFont:[NSFont titleBarFontOfSize:10.0]];
+    if (@available(macOS 10.11, *)) {
+        [self.timeField setFont:[NSFont monospacedDigitSystemFontOfSize:11.5 weight:NSFontWeightMedium]];
+    } else {
+        [self.timeField setFont:[NSFont titleBarFontOfSize:11.0]];
+    }
     [self.timeField setAlignment: NSCenterTextAlignment];
     [self.timeField setNeedsDisplay:YES];
     [self.timeField setRemainingIdentifier:@"DisplayTimeAsTimeRemaining"];
@@ -116,58 +130,103 @@
     // remove fullscreen button for lion fullscreen
     if (_nativeFullscreenMode) {
         self.fullscreenButtonWidthConstraint.constant = 0;
+    } else {
+        self.fullscreenButtonWidthConstraint.constant = 30.0;
     }
 
     if (config_GetInt(getIntf(), "macosx-show-playback-buttons"))
         [self toggleForwardBackwardMode: YES];
 }
 
+- (void)applyModernIconsForDark:(BOOL)dark
+{
+    NSSize btnSize = NSMakeSize(30.0, 30.0);
+    NSColor *tint = [VLCModernTheme iconTintColorForDark:dark];
+    NSColor *pressedTint = [VLCModernTheme iconPressedTintColorForDark:dark];
+
+    [self.backwardButton setImage:[VLCModernTheme symbolImageNamed:@"backward.fill"
+                                                         pointSize:13.0
+                                                            weight:VLCModernIconWeightMedium
+                                                        canvasSize:btnSize
+                                                         tintColor:tint
+                                                    backgroundFill:nil
+                                                      cornerRadius:0]];
+    [self.backwardButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"backward.fill"
+                                                                  pointSize:13.0
+                                                                     weight:VLCModernIconWeightMedium
+                                                                 canvasSize:btnSize
+                                                                  tintColor:pressedTint
+                                                             backgroundFill:nil
+                                                               cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:self.backwardButton dark:dark cornerRadius:7.0];
+
+    NSSize playSize = NSMakeSize(34.0, 32.0);
+    _playImage = [VLCModernTheme playHeroImagePaused:NO pressed:NO dark:dark size:playSize];
+    _pressedPlayImage = [VLCModernTheme playHeroImagePaused:NO pressed:YES dark:dark size:playSize];
+    _pauseImage = [VLCModernTheme playHeroImagePaused:YES pressed:NO dark:dark size:playSize];
+    _pressedPauseImage = [VLCModernTheme playHeroImagePaused:YES pressed:YES dark:dark size:playSize];
+    [self.playButton setBordered:NO];
+    [self.playButton setWantsLayer:YES];
+    self.playButton.layer.cornerRadius = 16.0;
+    self.playButton.layer.masksToBounds = YES;
+    if (@available(macOS 10.8, *)) {
+        self.playButton.layer.backgroundColor = [NSColor clearColor].CGColor;
+    }
+    if (_paused) {
+        [self.playButton setImage:_pauseImage];
+        [self.playButton setAlternateImage:_pressedPauseImage];
+    } else {
+        [self.playButton setImage:_playImage];
+        [self.playButton setAlternateImage:_pressedPlayImage];
+    }
+
+    [self.forwardButton setImage:[VLCModernTheme symbolImageNamed:@"forward.fill"
+                                                        pointSize:13.0
+                                                           weight:VLCModernIconWeightMedium
+                                                       canvasSize:btnSize
+                                                        tintColor:tint
+                                                   backgroundFill:nil
+                                                     cornerRadius:0]];
+    [self.forwardButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"forward.fill"
+                                                                 pointSize:13.0
+                                                                    weight:VLCModernIconWeightMedium
+                                                                canvasSize:btnSize
+                                                                 tintColor:pressedTint
+                                                            backgroundFill:nil
+                                                              cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:self.forwardButton dark:dark cornerRadius:7.0];
+
+    [self.fullscreenButton setImage:[VLCModernTheme symbolImageNamed:@"arrow.up.left.and.arrow.down.right"
+                                                           pointSize:12.5
+                                                              weight:VLCModernIconWeightMedium
+                                                          canvasSize:btnSize
+                                                           tintColor:tint
+                                                      backgroundFill:nil
+                                                        cornerRadius:0]];
+    [self.fullscreenButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"arrow.up.left.and.arrow.down.right"
+                                                                    pointSize:12.5
+                                                                       weight:VLCModernIconWeightMedium
+                                                                   canvasSize:btnSize
+                                                                    tintColor:pressedTint
+                                                               backgroundFill:nil
+                                                                 cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:self.fullscreenButton dark:dark cornerRadius:7.0];
+
+    if (@available(macOS 10.14, *)) {
+        [self.timeField setTextColor:[NSColor secondaryLabelColor]];
+    } else {
+        [self.timeField setTextColor:[NSColor colorWithCalibratedWhite:dark ? 0.72 : 0.34 alpha:1.0]];
+    }
+}
+
 - (void)setBrightButtonImageSet
 {
-    [self.backwardButton setImage: imageFromRes(@"backward-3btns")];
-    [self.backwardButton setAlternateImage: imageFromRes(@"backward-3btns-pressed")];
-    _playImage = imageFromRes(@"play");
-    _pressedPlayImage = imageFromRes(@"play-pressed");
-    _pauseImage = imageFromRes(@"pause");
-    _pressedPauseImage = imageFromRes(@"pause-pressed");
-    if (_paused) {
-        [self.playButton setImage: _pauseImage];
-        [self.playButton setAlternateImage: _pressedPauseImage];
-    } else {
-        [self.playButton setImage: _playImage];
-        [self.playButton setAlternateImage: _pressedPlayImage];
-    }
-    [self.forwardButton setImage: imageFromRes(@"forward-3btns")];
-    [self.forwardButton setAlternateImage: imageFromRes(@"forward-3btns-pressed")];
-
-    [self.fullscreenButton setImage: imageFromRes(@"fullscreen-one-button")];
-    [self.fullscreenButton setAlternateImage: imageFromRes(@"fullscreen-one-button-pressed")];
-
-    [self.timeField setTextColor: [NSColor colorWithCalibratedRed:0.229 green:0.229 blue:0.229 alpha:100.0]];
+    [self applyModernIconsForDark:NO];
 }
 
 - (void)setDarkButtonImageSet
 {
-    [self.backwardButton setImage: imageFromRes(@"backward-3btns-dark")];
-    [self.backwardButton setAlternateImage: imageFromRes(@"backward-3btns-dark-pressed")];
-    _playImage = imageFromRes(@"play_dark");
-    _pressedPlayImage = imageFromRes(@"play-pressed_dark");
-    _pauseImage = imageFromRes(@"pause_dark");
-    _pressedPauseImage = imageFromRes(@"pause-pressed_dark");
-    if (_paused) {
-        [self.playButton setImage: _pauseImage];
-        [self.playButton setAlternateImage: _pressedPauseImage];
-    } else {
-        [self.playButton setImage: _playImage];
-        [self.playButton setAlternateImage: _pressedPlayImage];
-    }
-    [self.forwardButton setImage: imageFromRes(@"forward-3btns-dark")];
-    [self.forwardButton setAlternateImage: imageFromRes(@"forward-3btns-dark-pressed")];
-
-    [self.fullscreenButton setImage: imageFromRes(@"fullscreen-one-button-pressed_dark")];
-    [self.fullscreenButton setAlternateImage: imageFromRes(@"fullscreen-one-button-pressed_dark")];
-
-    [self.timeField setTextColor: [NSColor colorWithCalibratedRed:0.64 green:0.64 blue:0.64 alpha:100.0]];
+    [self applyModernIconsForDark:YES];
 }
 
 - (CGFloat)height
@@ -446,13 +505,17 @@
                        context:(void *)context
 {
     if (@available(macOS 10_14, *)) {
-        if ([[NSApplication sharedApplication].effectiveAppearance.name isEqualToString:NSAppearanceNameDarkAqua]) {
-            _darkInterface = YES;
+        _darkInterface = [VLCModernTheme isDarkAppearance];
+        [self.bottomBarView setDark:_darkInterface];
+        [self.bottomBarView setNeedsDisplay:YES];
+        if (_darkInterface) {
+            [self.timeSlider setSliderStyleDark];
             [self setDarkButtonImageSet];
         } else {
-            _darkInterface = NO;
+            [self.timeSlider setSliderStyleLight];
             [self setBrightButtonImageSet];
         }
+        [self.timeSlider setNeedsDisplay:YES];
     }
 }
 

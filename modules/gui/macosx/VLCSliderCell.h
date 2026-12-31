@@ -49,6 +49,8 @@
 
 @property (nonatomic, setter=setIndefinite:) BOOL indefinite;
 @property (nonatomic, setter=setKnobHidden:) BOOL isKnobHidden;
+@property (nonatomic, assign) BOOL hovered;
+@property (nonatomic, assign) BOOL darkStyle;
 
 - (void)setSliderStyleLight;
 - (void)setSliderStyleDark;

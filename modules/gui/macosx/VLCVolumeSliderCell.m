@@ -24,9 +24,11 @@
 #import "VLCVolumeSliderCell.h"
 #import "CompatibilityFixes.h"
 #import "NSGradient+VLCAdditions.h"
+#import "VLCModernTheme.h"
 
 @interface VLCVolumeSliderCell () {
     BOOL _isRTL;
+    BOOL _darkStyle;
 }
 @end
 
@@ -54,167 +56,131 @@
 
 - (void)setSliderStyleLight
 {
-    // Color Declarations
-    _gradientColor = [NSColor colorWithCalibratedRed: 0.663 green: 0.663 blue: 0.663 alpha: 1];
-    _gradientColor2 = [NSColor colorWithCalibratedRed: 0.749 green: 0.749 blue: 0.753 alpha: 1];
-    _trackStrokeColor = [NSColor colorWithCalibratedRed: 0.619 green: 0.624 blue: 0.623 alpha: 1];
-    _filledTrackColor = [NSColor colorWithCalibratedRed: 0.55 green: 0.55 blue: 0.55 alpha: 1];
-    _knobFillColor = [NSColor colorWithCalibratedRed: 1 green: 1 blue: 1 alpha: 1];
-    _activeKnobFillColor = [NSColor colorWithCalibratedRed: 0.95 green: 0.95 blue: 0.95 alpha: 1];
-    _shadowColor = [NSColor colorWithCalibratedRed: 0.32 green: 0.32 blue: 0.32 alpha: 1];
-    _knobStrokeColor = [NSColor colorWithCalibratedRed: 0.592 green: 0.596 blue: 0.596 alpha: 1];
+    _darkStyle = NO;
 
-    // Gradient Declarations
-    _trackGradient = [[NSGradient alloc] initWithColorsAndLocations:
-                      _gradientColor, 0.0,
-                      [_gradientColor blendedColorWithFraction:0.5 ofColor:_gradientColor2], 0.60,
-                      _gradientColor2, 1.0, nil];
-    _knobGradientAngleHighlighted = 270;
-    _knobGradientAngle = 90;
-
-    // Reset gradient in case it was set before
+    _gradientColor = [NSColor colorWithCalibratedWhite:0.0 alpha:0.13];
+    _gradientColor2 = [NSColor colorWithCalibratedWhite:0.0 alpha:0.13];
+    _trackStrokeColor = [NSColor clearColor];
+    _filledTrackColor = [NSColor colorWithCalibratedWhite:0.0 alpha:0.68];
+    _knobFillColor = [NSColor whiteColor];
+    _activeKnobFillColor = [NSColor whiteColor];
+    _shadowColor = [NSColor colorWithCalibratedWhite:0.0 alpha:0.35];
+    _knobStrokeColor = [NSColor colorWithCalibratedWhite:0.0 alpha:0.16];
     _knobGradient = nil;
 
-    // Shadow Declarations
+    _trackGradient = [[NSGradient alloc] initWithStartingColor:_gradientColor endingColor:_gradientColor2];
+
     _knobShadow = [[NSShadow alloc] init];
     _knobShadow.shadowColor = _shadowColor;
     _knobShadow.shadowOffset = NSMakeSize(0, 0);
-    _knobShadow.shadowBlurRadius = 2;
+    _knobShadow.shadowBlurRadius = 3.0;
 
-    _highlightBackground = [NSColor colorWithCalibratedRed:0.20 green:0.55 blue:0.91 alpha:1.0];
-    NSColor *highlightAccent = [NSColor colorWithCalibratedRed:0.4588235294 green:0.7254901961 blue:0.9882352941 alpha:1.0];
-    _highlightGradient = [[NSGradient alloc] initWithColors:@[
-                                                              _highlightBackground,
-                                                              highlightAccent,
-                                                              _highlightBackground
-                                                              ]];
+    [self setDefaultTickMarkColor:[NSColor colorWithCalibratedWhite:0.0 alpha:0.28]];
 }
 
 - (void)setSliderStyleDark
 {
-    // Color Declarations
-    if (OSX_MOJAVE_AND_HIGHER) {
-        _gradientColor = [NSColor colorWithCalibratedRed: 0.20 green: 0.20 blue: 0.20 alpha: 1];
-        _knobFillColor = [NSColor colorWithCalibratedRed: 0.81 green: 0.81 blue: 0.81 alpha: 1];
-        _activeKnobFillColor = [NSColor colorWithCalibratedRed: 0.76 green: 0.76 blue: 0.76 alpha: 1];
-        _knobStrokeColor = [NSColor colorWithCalibratedRed:0.29 green:0.29 blue:0.29 alpha:1];
-        _knobGradientAngleHighlighted = 90;
-        _knobGradientAngle = 270;
-    } else {
-        _gradientColor = [NSColor colorWithCalibratedRed: 0.24 green: 0.24 blue: 0.24 alpha: 1];
-        _knobFillColor = [NSColor colorWithCalibratedRed:0.7 green:0.7 blue:0.7 alpha: 1];
-        _activeKnobFillColor = [NSColor colorWithCalibratedRed: 0.95 green: 0.95 blue: 0.95 alpha: 1];
-        _knobStrokeColor = [NSColor colorWithCalibratedRed:0 green:0 blue:0 alpha:1];
-        _knobGradientAngleHighlighted = 270;
-        _knobGradientAngle = 90;
-    }
-    _gradientColor2 = [NSColor colorWithCalibratedRed: 0.15 green: 0.15 blue: 0.15 alpha: 1];
-    _trackStrokeColor = [NSColor colorWithCalibratedRed: 0.23 green: 0.23 blue: 0.23 alpha: 1];
-    _filledTrackColor = [NSColor colorWithCalibratedRed: 0.15 green: 0.15 blue: 0.15 alpha: 1];
-    _shadowColor = [NSColor colorWithCalibratedRed: 0.32 green: 0.32 blue: 0.32 alpha: 1];
+    _darkStyle = YES;
 
-    NSColor* knobGradientColor = [NSColor colorWithSRGBRed: 0.15 green: 0.15 blue: 0.15 alpha: 1];
-    NSColor* knobGradientColor2 = [NSColor colorWithSRGBRed: 0.30 green: 0.30 blue: 0.30 alpha: 1];
+    _gradientColor = [NSColor colorWithCalibratedWhite:1.0 alpha:0.16];
+    _gradientColor2 = [NSColor colorWithCalibratedWhite:1.0 alpha:0.16];
+    _trackStrokeColor = [NSColor clearColor];
+    _filledTrackColor = [NSColor colorWithCalibratedWhite:1.0 alpha:0.84];
+    _knobFillColor = [NSColor whiteColor];
+    _activeKnobFillColor = [NSColor whiteColor];
+    _shadowColor = [NSColor colorWithCalibratedWhite:0.0 alpha:0.42];
+    _knobStrokeColor = [NSColor colorWithCalibratedWhite:1.0 alpha:0.25];
+    _knobGradient = nil;
 
-    // Gradient Declarations
-    _trackGradient = [[NSGradient alloc] initWithColorsAndLocations:
-                      _gradientColor, 0.0,
-                      [_gradientColor blendedColorWithFraction:0.5 ofColor:_gradientColor2], 0.60,
-                      _gradientColor2, 1.0, nil];
+    _trackGradient = [[NSGradient alloc] initWithStartingColor:_gradientColor endingColor:_gradientColor2];
 
-    _knobGradient = [[NSGradient alloc] initWithStartingColor:knobGradientColor
-                                                  endingColor:knobGradientColor2];
-
-
-    // Shadow Declarations
     _knobShadow = [[NSShadow alloc] init];
     _knobShadow.shadowColor = _shadowColor;
     _knobShadow.shadowOffset = NSMakeSize(0, 0);
-    _knobShadow.shadowBlurRadius = 2;
+    _knobShadow.shadowBlurRadius = 3.0;
 
-    _highlightBackground = [NSColor colorWithCalibratedRed:0.20 green:0.55 blue:0.91 alpha:1.0];
-    NSColor *highlightAccent = [NSColor colorWithCalibratedRed:0.4588235294 green:0.7254901961 blue:0.9882352941 alpha:1.0];
-    _highlightGradient = [[NSGradient alloc] initWithColors:@[
-                                                              _highlightBackground,
-                                                              highlightAccent,
-                                                              _highlightBackground
-                                                              ]];
+    [self setDefaultTickMarkColor:[NSColor colorWithCalibratedWhite:1.0 alpha:0.35]];
+}
+
+- (void)drawDefaultTickMarkWithFrame:(NSRect)rect
+{
+    NSRect controlBounds = self.controlView.bounds;
+    CGFloat notchW = 1.5;
+    CGFloat notchH = 8.0;
+    NSRect notchRect = NSMakeRect(NSMidX(rect) - notchW / 2.0,
+                                  NSMidY(controlBounds) - notchH / 2.0,
+                                  notchW,
+                                  notchH);
+    NSBezierPath *notch = [NSBezierPath bezierPathWithRoundedRect:notchRect xRadius:0.75 yRadius:0.75];
+    [[self defaultTickMarkColor] setFill];
+    [notch fill];
 }
 
 - (void)drawKnob:(NSRect)knobRect
 {
-    // Draw knob
-    NSBezierPath* knobPath = [NSBezierPath bezierPathWithOvalInRect:NSInsetRect(knobRect, 1.0, 1.0)];
-    if (self.isHighlighted) {
-        if (_knobGradient) {
-            [_knobGradient vlc_safeDrawInBezierPath:knobPath angle:_knobGradientAngleHighlighted];
-        } else {
-            [_activeKnobFillColor setFill];
-        }
-    } else {
-        if (_knobGradient) {
-            [_knobGradient vlc_safeDrawInBezierPath:knobPath angle:_knobGradientAngle];
-        } else {
-            [_knobFillColor setFill];
-        }
-    }
+    CGFloat diameter = self.isHighlighted ? 12.0 : 11.0;
+    NSRect controlBounds = self.controlView.bounds;
+    NSRect thumbRect = NSMakeRect(NSMidX(knobRect) - diameter / 2.0,
+                                  NSMidY(controlBounds) - diameter / 2.0,
+                                  diameter,
+                                  diameter);
+    NSBezierPath *knobPath = [NSBezierPath bezierPathWithOvalInRect:thumbRect];
 
-    if (!_knobGradient)
-        [knobPath fill];
+    [NSGraphicsContext saveGraphicsState];
+    [_knobShadow set];
+    [_knobFillColor setFill];
+    [knobPath fill];
+    [NSGraphicsContext restoreGraphicsState];
 
     [_knobStrokeColor setStroke];
     knobPath.lineWidth = 0.5;
-
-    [NSGraphicsContext saveGraphicsState];
-    if (self.isHighlighted)
-        [_knobShadow set];
     [knobPath stroke];
-    [NSGraphicsContext restoreGraphicsState];
 }
 
 - (void)drawBarInside:(NSRect)rect flipped:(BOOL)flipped
 {
-    // Inset rect
-    rect = NSInsetRect(rect, 1.0, 1.0);
+    CGFloat trackHeight = 4.0;
+    CGFloat horizontalInset = 2.0;
+    NSRect controlBounds = self.controlView.bounds;
+    NSRect trackRect = NSMakeRect(rect.origin.x + horizontalInset,
+                                  NSMidY(controlBounds) - trackHeight / 2.0,
+                                  MAX(0.0, rect.size.width - horizontalInset * 2.0),
+                                  trackHeight);
+    CGFloat radius = trackHeight / 2.0;
+    NSBezierPath *emptyTrackPath = [NSBezierPath bezierPathWithRoundedRect:trackRect
+                                                                   xRadius:radius
+                                                                   yRadius:radius];
 
-    // Empty Track Drawing
-    NSBezierPath* emptyTrackPath = [NSBezierPath bezierPathWithRoundedRect:rect xRadius:1 yRadius:1];
+    [_gradientColor setFill];
+    [emptyTrackPath fill];
 
-    // Calculate filled track
-    NSRect leadingTrackRect = rect;
-    NSRect knobRect = [self knobRectFlipped:NO];
-    CGFloat sliderCenter = knobRect.origin.x  + (self.knobThickness / 2);
+    NSRect knobRect = [self knobRectFlipped:flipped];
+    CGFloat knobCenter = NSMidX(knobRect);
 
-    leadingTrackRect.size.width = sliderCenter;
-
-    // Filled Track Drawing
-    CGFloat leadingTrackCornerRadius = 2;
-    NSBezierPath* leadingTrackPath = [NSBezierPath bezierPathWithRoundedRect:leadingTrackRect
-                                                                     xRadius:leadingTrackCornerRadius
-                                                                     yRadius:leadingTrackCornerRadius];
+    BOOL isBoosted = (self.defaultValue != DBL_MAX && self.doubleValue > self.defaultValue + 0.5);
+    NSColor *activeFill = isBoosted ? [VLCModernTheme accentColorForDark:_darkStyle] : _filledTrackColor;
 
     if (_isRTL) {
-        // In RTL mode, first fill the whole slider,
-        // then only redraw the empty part.
-
-        // Empty part drawing
-        [_filledTrackColor setFill];
-        [emptyTrackPath fill];
-
-        // Filled part drawing
-        [_trackGradient vlc_safeDrawInBezierPath:leadingTrackPath angle:-90];
+        CGFloat fillWidth = MAX(0.0, NSMaxX(trackRect) - knobCenter);
+        if (fillWidth > 0.5) {
+            NSRect fillRect = NSMakeRect(knobCenter, trackRect.origin.y, fillWidth, trackHeight);
+            [NSGraphicsContext saveGraphicsState];
+            [emptyTrackPath setClip];
+            [activeFill setFill];
+            NSRectFill(fillRect);
+            [NSGraphicsContext restoreGraphicsState];
+        }
     } else {
-        // Empty part drawing
-        [_trackGradient vlc_safeDrawInBezierPath:emptyTrackPath angle:-90];
-
-        // Filled part drawing
-        [_filledTrackColor setFill];
-        [leadingTrackPath fill];
+        CGFloat fillWidth = MAX(0.0, MIN(trackRect.size.width, knobCenter - trackRect.origin.x));
+        if (fillWidth > 0.5) {
+            NSRect fillRect = NSMakeRect(trackRect.origin.x, trackRect.origin.y, fillWidth, trackHeight);
+            [NSGraphicsContext saveGraphicsState];
+            [emptyTrackPath setClip];
+            [activeFill setFill];
+            NSRectFill(fillRect);
+            [NSGraphicsContext restoreGraphicsState];
+        }
     }
-
-    [_trackStrokeColor setStroke];
-    emptyTrackPath.lineWidth = 1;
-    [emptyTrackPath stroke];
 }
 
 @end

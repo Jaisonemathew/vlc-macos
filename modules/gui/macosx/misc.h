@@ -44,6 +44,7 @@
 
 @property (nonatomic, assign) id dropHandler;
 @property (nonatomic, assign) BOOL drawBorder;
+@property (nonatomic, assign) BOOL drawModernCard;
 
 - (void)enablePlaylistItems;
 

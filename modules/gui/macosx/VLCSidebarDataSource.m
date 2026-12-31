@@ -39,6 +39,7 @@
 #import "VLCMainWindow.h"
 #import "VLCSourceListTableCellView.h"
 #import "VLCSourceListItem.h"
+#import "VLCModernTheme.h"
 
 @interface VLCSidebarDataSource() <PXSourceListDataSource, PXSourceListDelegate>
 {
@@ -66,9 +67,11 @@
     o_sidebaritems = [[NSMutableArray alloc] init];
     VLCSourceListItem *libraryItem = [VLCSourceListItem itemWithTitle:_NS("LIBRARY") identifier:@"library"];
     VLCSourceListItem *playlistItem = [VLCSourceListItem itemWithTitle:_NS("Playlist") identifier:@"playlist"];
-    [playlistItem setIcon: sidebarImageFromRes(@"sidebar-playlist", darkMode)];
+    NSImage *playlistIcon = [VLCModernTheme sidebarSymbolNamed:@"music.note.list"] ?: sidebarImageFromRes(@"sidebar-playlist", darkMode);
+    [playlistItem setIcon:playlistIcon];
     VLCSourceListItem *medialibraryItem = [VLCSourceListItem itemWithTitle:_NS("Media Library") identifier:@"medialibrary"];
-    [medialibraryItem setIcon: sidebarImageFromRes(@"sidebar-playlist", darkMode)];
+    NSImage *medialibraryIcon = [VLCModernTheme sidebarSymbolNamed:@"square.stack.fill"] ?: sidebarImageFromRes(@"sidebar-playlist", darkMode);
+    [medialibraryItem setIcon:medialibraryIcon];
     VLCSourceListItem *mycompItem = [VLCSourceListItem itemWithTitle:_NS("MY COMPUTER") identifier:@"mycomputer"];
     VLCSourceListItem *devicesItem = [VLCSourceListItem itemWithTitle:_NS("DEVICES") identifier:@"devices"];
     VLCSourceListItem *lanItem = [VLCSourceListItem itemWithTitle:_NS("LOCAL NETWORK") identifier:@"localnetwork"];
@@ -92,27 +95,27 @@
         switch (*p_category) {
             case SD_CAT_INTERNET:
                 [internetItems addObject: [VLCSourceListItem itemWithTitle: _NS(*ppsz_longname) identifier: o_identifier]];
-                [[internetItems lastObject] setIcon: sidebarImageFromRes(@"sidebar-podcast", darkMode)];
+                [[internetItems lastObject] setIcon: [VLCModernTheme sidebarSymbolNamed:@"dot.radiowaves.left.and.right"] ?: sidebarImageFromRes(@"sidebar-podcast", darkMode)];
                 [[internetItems lastObject] setSdtype: SD_CAT_INTERNET];
                 break;
             case SD_CAT_DEVICES:
                 [devicesItems addObject: [VLCSourceListItem itemWithTitle: _NS(*ppsz_longname) identifier: o_identifier]];
-                [[devicesItems lastObject] setIcon: sidebarImageFromRes(@"sidebar-local", darkMode)];
+                [[devicesItems lastObject] setIcon: [VLCModernTheme sidebarSymbolNamed:@"externaldrive"] ?: sidebarImageFromRes(@"sidebar-local", darkMode)];
                 [[devicesItems lastObject] setSdtype: SD_CAT_DEVICES];
                 break;
             case SD_CAT_LAN:
                 [lanItems addObject: [VLCSourceListItem itemWithTitle: _NS(*ppsz_longname) identifier: o_identifier]];
-                [[lanItems lastObject] setIcon: sidebarImageFromRes(@"sidebar-local", darkMode)];
+                [[lanItems lastObject] setIcon: [VLCModernTheme sidebarSymbolNamed:@"network"] ?: sidebarImageFromRes(@"sidebar-local", darkMode)];
                 [[lanItems lastObject] setSdtype: SD_CAT_LAN];
                 break;
             case SD_CAT_MYCOMPUTER:
                 [mycompItems addObject: [VLCSourceListItem itemWithTitle: _NS(*ppsz_longname) identifier: o_identifier]];
                 if (!strncmp(*ppsz_name, "video_dir", 9))
-                    [[mycompItems lastObject] setIcon: sidebarImageFromRes(@"sidebar-movie", darkMode)];
+                    [[mycompItems lastObject] setIcon: [VLCModernTheme sidebarSymbolNamed:@"film"] ?: sidebarImageFromRes(@"sidebar-movie", darkMode)];
                 else if (!strncmp(*ppsz_name, "audio_dir", 9))
-                    [[mycompItems lastObject] setIcon: sidebarImageFromRes(@"sidebar-music", darkMode)];
+                    [[mycompItems lastObject] setIcon: [VLCModernTheme sidebarSymbolNamed:@"music.note"] ?: sidebarImageFromRes(@"sidebar-music", darkMode)];
                 else if (!strncmp(*ppsz_name, "picture_dir", 11))
-                    [[mycompItems lastObject] setIcon: sidebarImageFromRes(@"sidebar-pictures", darkMode)];
+                    [[mycompItems lastObject] setIcon: [VLCModernTheme sidebarSymbolNamed:@"photo"] ?: sidebarImageFromRes(@"sidebar-pictures", darkMode)];
                 else
                     [[mycompItems lastObject] setIcon: [NSImage imageNamed:@"NSApplicationIcon"]];
                 [[mycompItems lastObject] setSdtype: SD_CAT_MYCOMPUTER];
@@ -244,6 +247,12 @@
         cellView.textField.editable = NO;
         cellView.textField.selectable = NO;
         cellView.textField.stringValue = sourceListItem.title ? sourceListItem.title : @"";
+        if (@available(macOS 10.11, *)) {
+            cellView.textField.font = [NSFont systemFontOfSize:10.5 weight:NSFontWeightSemibold];
+        }
+        if (@available(macOS 10.10, *)) {
+            cellView.textField.textColor = [NSColor secondaryLabelColor];
+        }
 
         return cellView;
     }
@@ -253,6 +262,9 @@
     cellView.textField.editable = NO;
     cellView.textField.selectable = NO;
     cellView.textField.stringValue = sourceListItem.title ? sourceListItem.title : @"";
+    if (@available(macOS 10.11, *)) {
+        cellView.textField.font = [NSFont systemFontOfSize:13.0 weight:NSFontWeightRegular];
+    }
     cellView.imageView.image = [sourceListItem icon];
 
     // Badge count

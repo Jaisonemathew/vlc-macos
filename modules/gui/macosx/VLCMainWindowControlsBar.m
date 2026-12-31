@@ -29,6 +29,7 @@
 #import "VLCMainMenu.h"
 #import "VLCPlaylist.h"
 #import "CompatibilityFixes.h"
+#import "VLCModernTheme.h"
 
 /*****************************************************************************
  * VLCMainWindowControlsBar
@@ -89,6 +90,20 @@
     [[self.effectsButton cell] accessibilitySetOverrideValue:_NS("Open Audio Effects window") forAttribute:NSAccessibilityDescriptionAttribute];
     [[self.effectsButton cell] accessibilitySetOverrideValue:[self.effectsButton toolTip] forAttribute:NSAccessibilityTitleAttribute];
 
+    [VLCModernTheme updateHeightConstraintOfView:self.prevButton toConstant:32.0];
+    [VLCModernTheme updateHeightConstraintOfView:self.nextButton toConstant:32.0];
+    [VLCModernTheme updateHeightConstraintOfView:self.stopButton toConstant:32.0];
+    [VLCModernTheme updateHeightConstraintOfView:self.playlistButton toConstant:32.0];
+    [VLCModernTheme updateHeightConstraintOfView:self.repeatButton toConstant:32.0];
+    [VLCModernTheme updateHeightConstraintOfView:self.shuffleButton toConstant:32.0];
+    [VLCModernTheme updateHeightConstraintOfView:self.effectsButton toConstant:32.0];
+    [VLCModernTheme updateHeightConstraintOfView:self.playlistButton.superview toConstant:32.0];
+    [VLCModernTheme updateHeightConstraintOfView:self.effectsButton.superview toConstant:32.0];
+
+    [VLCModernTheme updateHeightConstraintOfView:self.volumeDownButton toConstant:22.0];
+    [VLCModernTheme updateHeightConstraintOfView:self.volumeUpButton toConstant:22.0];
+    [VLCModernTheme updateWidthConstraintOfView:self.volumeSlider toConstant:72.0];
+
     if (!self.darkInterface) {
         [self setBrightButtonImageSet];
     } else {
@@ -100,107 +115,269 @@
     [self.volumeSlider setMaxValue: [[VLCCoreInteraction sharedInstance] maxVolume]];
     [self.volumeSlider setDefaultValue: AOUT_VOLUME_DEFAULT];
     [self.volumeUpButton setEnabled: b_mute];
+    [self updateVolumeMuteIcon];
 
     [[[VLCMain sharedInstance] playlist] playbackModeUpdated];
+}
+
+- (void)updateVolumeMuteIcon
+{
+    BOOL dark = self.darkInterface;
+    BOOL isMuted = [[VLCCoreInteraction sharedInstance] mute];
+    NSSize speakerSize = NSMakeSize(22.0, 22.0);
+    NSColor *tint = isMuted ? [VLCModernTheme accentColorForDark:dark]
+                            : [VLCModernTheme iconTintColorForDark:dark];
+    NSColor *pressedTint = isMuted ? [VLCModernTheme accentGradientStartForDark:dark]
+                                   : [VLCModernTheme iconPressedTintColorForDark:dark];
+    NSString *symbol = isMuted ? @"speaker.slash.fill" : @"speaker.fill";
+
+    [self.volumeDownButton setImage:[VLCModernTheme symbolImageNamed:symbol
+                                                           pointSize:11.5
+                                                              weight:VLCModernIconWeightMedium
+                                                          canvasSize:speakerSize
+                                                           tintColor:tint
+                                                      backgroundFill:nil
+                                                        cornerRadius:0]];
+    [self.volumeDownButton setAlternateImage:[VLCModernTheme symbolImageNamed:symbol
+                                                                    pointSize:11.5
+                                                                       weight:VLCModernIconWeightMedium
+                                                                   canvasSize:speakerSize
+                                                                    tintColor:pressedTint
+                                                               backgroundFill:nil
+                                                                 cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:self.volumeDownButton dark:dark cornerRadius:6.0];
+    [VLCModernTheme setModernButton:self.volumeDownButton activeHighlight:isMuted dark:dark];
+}
+
+- (void)applyMainWindowIconsForDark:(BOOL)dark
+{
+    NSSize btnSize = NSMakeSize(30.0, 30.0);
+    NSSize speakerSize = NSMakeSize(22.0, 22.0);
+    NSColor *tint = [VLCModernTheme iconTintColorForDark:dark];
+    NSColor *pressedTint = [VLCModernTheme iconPressedTintColorForDark:dark];
+    NSColor *accent = [VLCModernTheme accentColorForDark:dark];
+    NSColor *accentPressed = [VLCModernTheme accentGradientStartForDark:dark];
+
+    [self.stopButton setImage:[VLCModernTheme symbolImageNamed:@"stop.fill"
+                                                     pointSize:11.5
+                                                        weight:VLCModernIconWeightMedium
+                                                    canvasSize:btnSize
+                                                     tintColor:tint
+                                                backgroundFill:nil
+                                                  cornerRadius:0]];
+    [self.stopButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"stop.fill"
+                                                              pointSize:11.5
+                                                                 weight:VLCModernIconWeightMedium
+                                                             canvasSize:btnSize
+                                                              tintColor:pressedTint
+                                                         backgroundFill:nil
+                                                           cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:self.stopButton dark:dark cornerRadius:7.0];
+
+    _repeatImage = [VLCModernTheme symbolImageNamed:@"repeat"
+                                          pointSize:12.5
+                                             weight:VLCModernIconWeightMedium
+                                         canvasSize:btnSize
+                                          tintColor:tint
+                                     backgroundFill:nil
+                                       cornerRadius:0];
+    _pressedRepeatImage = [VLCModernTheme symbolImageNamed:@"repeat"
+                                                 pointSize:12.5
+                                                    weight:VLCModernIconWeightMedium
+                                                canvasSize:btnSize
+                                                 tintColor:pressedTint
+                                            backgroundFill:nil
+                                              cornerRadius:0];
+    _repeatAllImage = [VLCModernTheme symbolImageNamed:@"repeat"
+                                             pointSize:12.5
+                                                weight:VLCModernIconWeightSemibold
+                                            canvasSize:btnSize
+                                             tintColor:accent
+                                        backgroundFill:nil
+                                          cornerRadius:0];
+    _pressedRepeatAllImage = [VLCModernTheme symbolImageNamed:@"repeat"
+                                                    pointSize:12.5
+                                                       weight:VLCModernIconWeightSemibold
+                                                   canvasSize:btnSize
+                                                    tintColor:accentPressed
+                                               backgroundFill:nil
+                                                 cornerRadius:0];
+    _repeatOneImage = [VLCModernTheme symbolImageNamed:@"repeat.1"
+                                             pointSize:12.5
+                                                weight:VLCModernIconWeightSemibold
+                                            canvasSize:btnSize
+                                             tintColor:accent
+                                        backgroundFill:nil
+                                          cornerRadius:0];
+    _pressedRepeatOneImage = [VLCModernTheme symbolImageNamed:@"repeat.1"
+                                                    pointSize:12.5
+                                                       weight:VLCModernIconWeightSemibold
+                                                   canvasSize:btnSize
+                                                    tintColor:accentPressed
+                                               backgroundFill:nil
+                                                 cornerRadius:0];
+
+    _shuffleImage = [VLCModernTheme symbolImageNamed:@"shuffle"
+                                           pointSize:12.5
+                                              weight:VLCModernIconWeightMedium
+                                          canvasSize:btnSize
+                                           tintColor:tint
+                                      backgroundFill:nil
+                                        cornerRadius:0];
+    _pressedShuffleImage = [VLCModernTheme symbolImageNamed:@"shuffle"
+                                                  pointSize:12.5
+                                                     weight:VLCModernIconWeightMedium
+                                                 canvasSize:btnSize
+                                                  tintColor:pressedTint
+                                             backgroundFill:nil
+                                               cornerRadius:0];
+    _shuffleOnImage = [VLCModernTheme symbolImageNamed:@"shuffle"
+                                             pointSize:12.5
+                                                weight:VLCModernIconWeightSemibold
+                                            canvasSize:btnSize
+                                             tintColor:accent
+                                        backgroundFill:nil
+                                          cornerRadius:0];
+    _pressedShuffleOnImage = [VLCModernTheme symbolImageNamed:@"shuffle"
+                                                    pointSize:12.5
+                                                       weight:VLCModernIconWeightSemibold
+                                                   canvasSize:btnSize
+                                                    tintColor:accentPressed
+                                               backgroundFill:nil
+                                                 cornerRadius:0];
+
+    [VLCModernTheme applyModernButtonStyling:self.repeatButton dark:dark cornerRadius:7.0];
+    [VLCModernTheme applyModernButtonStyling:self.shuffleButton dark:dark cornerRadius:7.0];
+
+    [self.volumeUpButton setImage:[VLCModernTheme symbolImageNamed:@"speaker.wave.3.fill"
+                                                         pointSize:11.5
+                                                            weight:VLCModernIconWeightMedium
+                                                        canvasSize:speakerSize
+                                                         tintColor:tint
+                                                    backgroundFill:nil
+                                                      cornerRadius:0]];
+    [self.volumeUpButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"speaker.wave.3.fill"
+                                                                  pointSize:11.5
+                                                                     weight:VLCModernIconWeightMedium
+                                                                 canvasSize:speakerSize
+                                                                  tintColor:pressedTint
+                                                             backgroundFill:nil
+                                                               cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:self.volumeUpButton dark:dark cornerRadius:6.0];
+    [self.volumeSlider setUsesBrightArtwork:!dark];
+    [self.volumeSlider setNeedsDisplay:YES];
+
+    [self.effectsButton setImage:[VLCModernTheme symbolImageNamed:@"slider.horizontal.3"
+                                                        pointSize:13.0
+                                                           weight:VLCModernIconWeightMedium
+                                                       canvasSize:btnSize
+                                                        tintColor:tint
+                                                   backgroundFill:nil
+                                                     cornerRadius:0]];
+    [self.effectsButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"slider.horizontal.3"
+                                                                 pointSize:13.0
+                                                                    weight:VLCModernIconWeightMedium
+                                                                canvasSize:btnSize
+                                                                 tintColor:pressedTint
+                                                            backgroundFill:nil
+                                                              cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:self.effectsButton dark:dark cornerRadius:7.0];
+
+    [self.fullscreenButton setImage:[VLCModernTheme symbolImageNamed:@"arrow.up.left.and.arrow.down.right"
+                                                           pointSize:12.5
+                                                              weight:VLCModernIconWeightMedium
+                                                          canvasSize:btnSize
+                                                           tintColor:tint
+                                                      backgroundFill:nil
+                                                        cornerRadius:0]];
+    [self.fullscreenButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"arrow.up.left.and.arrow.down.right"
+                                                                    pointSize:12.5
+                                                                       weight:VLCModernIconWeightMedium
+                                                                   canvasSize:btnSize
+                                                                    tintColor:pressedTint
+                                                               backgroundFill:nil
+                                                                 cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:self.fullscreenButton dark:dark cornerRadius:7.0];
+
+    [self.prevButton setImage:[VLCModernTheme symbolImageNamed:@"backward.end.fill"
+                                                     pointSize:13.0
+                                                        weight:VLCModernIconWeightMedium
+                                                    canvasSize:btnSize
+                                                     tintColor:tint
+                                                backgroundFill:nil
+                                                  cornerRadius:0]];
+    [self.prevButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"backward.end.fill"
+                                                              pointSize:13.0
+                                                                 weight:VLCModernIconWeightMedium
+                                                             canvasSize:btnSize
+                                                              tintColor:pressedTint
+                                                         backgroundFill:nil
+                                                           cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:self.prevButton dark:dark cornerRadius:7.0];
+
+    [self.nextButton setImage:[VLCModernTheme symbolImageNamed:@"forward.end.fill"
+                                                     pointSize:13.0
+                                                        weight:VLCModernIconWeightMedium
+                                                    canvasSize:btnSize
+                                                     tintColor:tint
+                                                backgroundFill:nil
+                                                  cornerRadius:0]];
+    [self.nextButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"forward.end.fill"
+                                                              pointSize:13.0
+                                                                 weight:VLCModernIconWeightMedium
+                                                             canvasSize:btnSize
+                                                              tintColor:pressedTint
+                                                         backgroundFill:nil
+                                                           cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:self.nextButton dark:dark cornerRadius:7.0];
+
+    [self.playlistButton setImage:[VLCModernTheme symbolImageNamed:@"list.bullet"
+                                                         pointSize:13.5
+                                                            weight:VLCModernIconWeightMedium
+                                                        canvasSize:btnSize
+                                                         tintColor:tint
+                                                    backgroundFill:nil
+                                                      cornerRadius:0]];
+    [self.playlistButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"list.bullet"
+                                                                  pointSize:13.5
+                                                                     weight:VLCModernIconWeightMedium
+                                                                 canvasSize:btnSize
+                                                                  tintColor:pressedTint
+                                                             backgroundFill:nil
+                                                               cornerRadius:0]];
+    [VLCModernTheme applyModernButtonStyling:self.playlistButton dark:dark cornerRadius:7.0];
+
+    [self updatePlaymodeButtonImages];
+    [self setupJumpButtons:NO];
+    [self setupPlaymodeButtons:NO];
+    [self setupEffectsButton:NO];
+    [self updateVolumeMuteIcon];
 }
 
 - (void)setBrightButtonImageSet
 {
     [super setBrightButtonImageSet];
-
-    [self.stopButton setImage: imageFromRes(@"stop")];
-    [self.stopButton setAlternateImage: imageFromRes(@"stop-pressed")];
-
-    _repeatImage = imageFromRes(@"repeat");
-    _pressedRepeatImage = imageFromRes(@"repeat-pressed");
-    _repeatAllImage  = imageFromRes(@"repeat-all");
-    _pressedRepeatAllImage = imageFromRes(@"repeat-all-pressed");
-    _repeatOneImage = imageFromRes(@"repeat-one");
-    _pressedRepeatOneImage = imageFromRes(@"repeat-one-pressed");
-    _shuffleImage = imageFromRes(@"shuffle");
-    _pressedShuffleImage = imageFromRes(@"shuffle-pressed");
-    _shuffleOnImage = imageFromRes(@"shuffle-blue");
-    _pressedShuffleOnImage = imageFromRes(@"shuffle-blue-pressed");
-
-    [self.volumeDownButton setImage: imageFromRes(@"volume-low")];
-    [self.volumeUpButton setImage: imageFromRes(@"volume-high")];
-    [self.volumeSlider setUsesBrightArtwork: YES];
-
-    if (self.nativeFullscreenMode) {
-        [self.effectsButton setImage: imageFromRes(@"effects-one-button")];
-        [self.effectsButton setAlternateImage: imageFromRes(@"effects-one-button-pressed")];
-    } else {
-        [self.effectsButton setImage: imageFromRes(@"effects-double-buttons")];
-        [self.effectsButton setAlternateImage: imageFromRes(@"effects-double-buttons-pressed")];
-    }
-
-    [self.fullscreenButton setImage: imageFromRes(@"fullscreen-double-buttons")];
-    [self.fullscreenButton setAlternateImage: imageFromRes(@"fullscreen-double-buttons-pressed")];
-
-    [self.prevButton setImage: imageFromRes(@"previous-6btns")];
-    [self.prevButton setAlternateImage: imageFromRes(@"previous-6btns-pressed")];
-    [self.nextButton setImage: imageFromRes(@"next-6btns")];
-    [self.nextButton setAlternateImage: imageFromRes(@"next-6btns-pressed")];
-
-    [self updatePlaymodeButtonImages];
-    [self setupJumpButtons:NO];
-    [self setupPlaymodeButtons:NO];
-    [self setupEffectsButton:NO];
+    [self applyMainWindowIconsForDark:NO];
 }
 
 - (void)setDarkButtonImageSet
 {
     [super setDarkButtonImageSet];
-
-    [self.stopButton setImage: imageFromRes(@"stop_dark")];
-    [self.stopButton setAlternateImage: imageFromRes(@"stop-pressed_dark")];
-
-    _repeatImage = imageFromRes(@"repeat_dark");
-    _pressedRepeatImage = imageFromRes(@"repeat-pressed_dark");
-    _repeatAllImage  = imageFromRes(@"repeat-all-blue_dark");
-    _pressedRepeatAllImage = imageFromRes(@"repeat-all-blue-pressed_dark");
-    _repeatOneImage = imageFromRes(@"repeat-one-blue_dark");
-    _pressedRepeatOneImage = imageFromRes(@"repeat-one-blue-pressed_dark");
-    _shuffleImage = imageFromRes(@"shuffle_dark");
-    _pressedShuffleImage = imageFromRes(@"shuffle-pressed_dark");
-    _shuffleOnImage = imageFromRes(@"shuffle-blue_dark");
-    _pressedShuffleOnImage = imageFromRes(@"shuffle-blue-pressed_dark");
-
-    [self.volumeDownButton setImage: imageFromRes(@"volume-low_dark")];
-    [self.volumeUpButton setImage: imageFromRes(@"volume-high_dark")];
-    [self.volumeSlider setUsesBrightArtwork: NO];
-
-    if (self.nativeFullscreenMode) {
-        [self.effectsButton setImage: imageFromRes(@"effects-one-button_dark")];
-        [self.effectsButton setAlternateImage: imageFromRes(@"effects-one-button-pressed-dark")];
-    } else {
-        [self.effectsButton setImage: imageFromRes(@"effects-double-buttons_dark")];
-        [self.effectsButton setAlternateImage: imageFromRes(@"effects-double-buttons-pressed_dark")];
-    }
-
-    [self.fullscreenButton setImage: imageFromRes(@"fullscreen-double-buttons_dark")];
-    [self.fullscreenButton setAlternateImage: imageFromRes(@"fullscreen-double-buttons-pressed_dark")];
-
-    [self.prevButton setImage: imageFromRes(@"previous-6btns-dark")];
-    [self.prevButton setAlternateImage: imageFromRes(@"previous-6btns-dark-pressed")];
-    [self.nextButton setImage: imageFromRes(@"next-6btns-dark")];
-    [self.nextButton setAlternateImage: imageFromRes(@"next-6btns-dark-pressed")];
-
-    [self updatePlaymodeButtonImages];
-    [self setupJumpButtons:NO];
-    [self setupPlaymodeButtons:NO];
-    [self setupEffectsButton:NO];
+    [self applyMainWindowIconsForDark:YES];
 }
 
 - (void)updatePlaymodeButtonImages
 {
+    BOOL dark = self.darkInterface;
     if (_shuffle) {
         self.shuffleButton.image = _shuffleOnImage;
-        self.shuffleButton.alternateImage = _pressedShuffleImage;
+        self.shuffleButton.alternateImage = _pressedShuffleOnImage;
     } else {
         self.shuffleButton.image = _shuffleImage;
         self.shuffleButton.alternateImage = _pressedShuffleImage;
     }
+    [VLCModernTheme setModernButton:self.shuffleButton activeHighlight:_shuffle dark:dark];
+
     if (_repeatOne) {
         self.repeatButton.image = _repeatOneImage;
         self.repeatButton.alternateImage = _pressedRepeatOneImage;
@@ -211,6 +388,7 @@
         self.repeatButton.image = _repeatImage;
         self.repeatButton.alternateImage = _pressedRepeatImage;
     }
+    [VLCModernTheme setModernButton:self.repeatButton activeHighlight:(_repeatOne || _repeatAll) dark:dark];
 }
 
 #pragma mark -
@@ -244,17 +422,6 @@
 {
     [NSAnimationContext beginGrouping];
     [self showButtonWithConstraint:self.effectsButtonWidthConstraint animation:withAnimation];
-
-    id button = withAnimation ? self.fullscreenButton.animator : self.fullscreenButton;
-    if (!self.nativeFullscreenMode) {
-        if (self.darkInterface) {
-            [button setImage: imageFromRes(@"fullscreen-double-buttons_dark")];
-            [button setAlternateImage: imageFromRes(@"fullscreen-double-buttons-pressed_dark")];
-        } else {
-            [button setImage: imageFromRes(@"fullscreen-double-buttons")];
-            [button setAlternateImage: imageFromRes(@"fullscreen-double-buttons-pressed")];
-        }
-    }
     [NSAnimationContext endGrouping];
 }
 
@@ -262,17 +429,6 @@
 {
     [NSAnimationContext beginGrouping];
     [self hideButtonWithConstraint:self.effectsButtonWidthConstraint animation:withAnimation];
-
-    id button = withAnimation ? self.fullscreenButton.animator : self.fullscreenButton;
-    if (!self.nativeFullscreenMode) {
-        if (self.darkInterface) {
-            [button setImage: imageFromRes(@"fullscreen-one-button_dark")];
-            [button setAlternateImage: imageFromRes(@"fullscreen-one-button-pressed_dark")];
-        } else {
-            [button setImage: imageFromRes(@"fullscreen-one-button")];
-            [button setAlternateImage: imageFromRes(@"fullscreen-one-button-pressed")];
-        }
-    }
     [NSAnimationContext endGrouping];
 }
 
@@ -290,19 +446,41 @@
     [self showButtonWithConstraint:self.prevButtonWidthConstraint animation:withAnimation];
     [self showButtonWithConstraint:self.nextButtonWidthConstraint animation:withAnimation];
 
+    BOOL dark = self.darkInterface;
+    NSSize btnSize = NSMakeSize(30.0, 30.0);
+    NSColor *tint = [VLCModernTheme iconTintColorForDark:dark];
+    NSColor *pressedTint = [VLCModernTheme iconPressedTintColorForDark:dark];
+
     id backwardButton = withAnimation ? self.backwardButton.animator : self.backwardButton;
     id forwardButton = withAnimation ? self.forwardButton.animator : self.forwardButton;
-    if (self.darkInterface) {
-        [forwardButton setImage:imageFromRes(@"forward-6btns-dark")];
-        [forwardButton setAlternateImage:imageFromRes(@"forward-6btns-dark-pressed")];
-        [backwardButton setImage:imageFromRes(@"backward-6btns-dark")];
-        [backwardButton setAlternateImage:imageFromRes(@"backward-6btns-dark-pressed")];
-    } else {
-        [forwardButton setImage:imageFromRes(@"forward-6btns")];
-        [forwardButton setAlternateImage:imageFromRes(@"forward-6btns-pressed")];
-        [backwardButton setImage:imageFromRes(@"backward-6btns")];
-        [backwardButton setAlternateImage:imageFromRes(@"backward-6btns-pressed")];
-    }
+    [forwardButton setImage:[VLCModernTheme symbolImageNamed:@"forward.fill"
+                                                    pointSize:13.0
+                                                       weight:VLCModernIconWeightMedium
+                                                   canvasSize:btnSize
+                                                    tintColor:tint
+                                               backgroundFill:nil
+                                                 cornerRadius:0]];
+    [forwardButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"forward.fill"
+                                                             pointSize:13.0
+                                                                weight:VLCModernIconWeightMedium
+                                                            canvasSize:btnSize
+                                                             tintColor:pressedTint
+                                                        backgroundFill:nil
+                                                          cornerRadius:0]];
+    [backwardButton setImage:[VLCModernTheme symbolImageNamed:@"backward.fill"
+                                                     pointSize:13.0
+                                                        weight:VLCModernIconWeightMedium
+                                                    canvasSize:btnSize
+                                                     tintColor:tint
+                                                backgroundFill:nil
+                                                  cornerRadius:0]];
+    [backwardButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"backward.fill"
+                                                              pointSize:13.0
+                                                                 weight:VLCModernIconWeightMedium
+                                                             canvasSize:btnSize
+                                                              tintColor:pressedTint
+                                                         backgroundFill:nil
+                                                           cornerRadius:0]];
     [NSAnimationContext endGrouping];
 
     [self toggleForwardBackwardMode: YES];
@@ -314,19 +492,41 @@
     [self hideButtonWithConstraint:self.prevButtonWidthConstraint animation:withAnimation];
     [self hideButtonWithConstraint:self.nextButtonWidthConstraint animation:withAnimation];
 
+    BOOL dark = self.darkInterface;
+    NSSize btnSize = NSMakeSize(30.0, 30.0);
+    NSColor *tint = [VLCModernTheme iconTintColorForDark:dark];
+    NSColor *pressedTint = [VLCModernTheme iconPressedTintColorForDark:dark];
+
     id backwardButton = withAnimation ? self.backwardButton.animator : self.backwardButton;
     id forwardButton = withAnimation ? self.forwardButton.animator : self.forwardButton;
-    if (self.darkInterface) {
-        [forwardButton setImage:imageFromRes(@"forward-3btns-dark")];
-        [forwardButton setAlternateImage:imageFromRes(@"forward-3btns-dark-pressed")];
-        [backwardButton setImage:imageFromRes(@"backward-3btns-dark")];
-        [backwardButton setAlternateImage:imageFromRes(@"backward-3btns-dark-pressed")];
-    } else {
-        [forwardButton setImage:imageFromRes(@"forward-3btns")];
-        [forwardButton setAlternateImage:imageFromRes(@"forward-3btns-pressed")];
-        [backwardButton setImage:imageFromRes(@"backward-3btns")];
-        [backwardButton setAlternateImage:imageFromRes(@"backward-3btns-pressed")];
-    }
+    [forwardButton setImage:[VLCModernTheme symbolImageNamed:@"forward.end.fill"
+                                                    pointSize:13.0
+                                                       weight:VLCModernIconWeightMedium
+                                                   canvasSize:btnSize
+                                                    tintColor:tint
+                                               backgroundFill:nil
+                                                 cornerRadius:0]];
+    [forwardButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"forward.end.fill"
+                                                             pointSize:13.0
+                                                                weight:VLCModernIconWeightMedium
+                                                            canvasSize:btnSize
+                                                             tintColor:pressedTint
+                                                        backgroundFill:nil
+                                                          cornerRadius:0]];
+    [backwardButton setImage:[VLCModernTheme symbolImageNamed:@"backward.end.fill"
+                                                     pointSize:13.0
+                                                        weight:VLCModernIconWeightMedium
+                                                    canvasSize:btnSize
+                                                     tintColor:tint
+                                                backgroundFill:nil
+                                                  cornerRadius:0]];
+    [backwardButton setAlternateImage:[VLCModernTheme symbolImageNamed:@"backward.end.fill"
+                                                              pointSize:13.0
+                                                                 weight:VLCModernIconWeightMedium
+                                                             canvasSize:btnSize
+                                                              tintColor:pressedTint
+                                                         backgroundFill:nil
+                                                           cornerRadius:0]];
     [NSAnimationContext endGrouping];
 
     [self toggleForwardBackwardMode: NO];
@@ -345,33 +545,14 @@
     [NSAnimationContext beginGrouping];
     [self showButtonWithConstraint:self.repeatButtonWidthConstraint animation:withAnimation];
     [self showButtonWithConstraint:self.shuffleButtonWidthConstraint animation:withAnimation];
-
-    id button = withAnimation ? self.playlistButton.animator : self.playlistButton;
-    if (self.darkInterface) {
-        [button setImage:imageFromRes(@"playlist_dark")];
-        [button setAlternateImage:imageFromRes(@"playlist-pressed_dark")];
-    } else {
-        [button setImage:imageFromRes(@"playlist-btn")];
-        [button setAlternateImage:imageFromRes(@"playlist-btn-pressed")];
-    }
     [NSAnimationContext endGrouping];
 }
 
 - (void)removePlaymodeButtons:(BOOL)withAnimation
 {
     [NSAnimationContext beginGrouping];
-
     [self hideButtonWithConstraint:self.repeatButtonWidthConstraint animation:withAnimation];
     [self hideButtonWithConstraint:self.shuffleButtonWidthConstraint animation:withAnimation];
-
-    id button = withAnimation ? self.playlistButton.animator : self.playlistButton;
-    if (self.darkInterface) {
-        [button setImage:imageFromRes(@"playlist-1btn-dark")];
-        [button setAlternateImage:imageFromRes(@"playlist-1btn-dark-pressed")];
-    } else {
-        [button setImage:imageFromRes(@"playlist-1btn")];
-        [button setAlternateImage:imageFromRes(@"playlist-1btn-pressed")];
-    }
     [NSAnimationContext endGrouping];
 }
 
@@ -400,6 +581,7 @@
     [self.repeatButton setAlternateImage: _pressedRepeatOneImage];
     _repeatOne = YES;
     _repeatAll = NO;
+    [VLCModernTheme setModernButton:self.repeatButton activeHighlight:YES dark:self.darkInterface];
 }
 
 - (void)setRepeatAll
@@ -408,6 +590,7 @@
     [self.repeatButton setAlternateImage: _pressedRepeatAllImage];
     _repeatOne = NO;
     _repeatAll = YES;
+    [VLCModernTheme setModernButton:self.repeatButton activeHighlight:YES dark:self.darkInterface];
 }
 
 - (void)setRepeatOff
@@ -416,6 +599,7 @@
     [self.repeatButton setAlternateImage: _pressedRepeatImage];
     _repeatOne = NO;
     _repeatAll = NO;
+    [VLCModernTheme setModernButton:self.repeatButton activeHighlight:NO dark:self.darkInterface];
 }
 
 - (IBAction)repeat:(id)sender
@@ -458,6 +642,7 @@
         [self.shuffleButton setImage: _shuffleImage];
         [self.shuffleButton setAlternateImage: _pressedShuffleImage];
     }
+    [VLCModernTheme setModernButton:self.shuffleButton activeHighlight:_shuffle dark:self.darkInterface];
 }
 
 - (IBAction)shuffle:(id)sender
@@ -505,6 +690,7 @@
 
     [self.volumeSlider setEnabled: !b_muted];
     [self.volumeUpButton setEnabled: !b_muted];
+    [self updateVolumeMuteIcon];
 }
 
 - (void)updateControls
