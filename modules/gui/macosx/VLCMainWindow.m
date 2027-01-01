@@ -424,6 +424,7 @@ static const float f_min_window_height = 307.;
 
     // Dropzone
     _dropzoneBackgroundImageView.hidden = YES;
+    [VLCModernTheme updateHeightConstraintOfView:_dropzoneBox toConstant:256.0];
     if ([_dropzoneBox.superview isKindOfClass:[VLCDragDropView class]]) {
         VLCDragDropView *dragView = (VLCDragDropView *)_dropzoneBox.superview;
         dragView.drawModernCard = YES;

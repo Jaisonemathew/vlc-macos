@@ -214,6 +214,12 @@ static const void *kVLCModernPrimaryHoverTrackerKey = &kVLCModernPrimaryHoverTra
 
 @implementation VLCModernPrimaryButtonCell
 
+- (void)drawWithFrame:(NSRect)cellFrame inView:(NSView *)controlView
+{
+    [self drawBezelWithFrame:cellFrame inView:controlView];
+    [self drawTitle:self.attributedTitle withFrame:cellFrame inView:controlView];
+}
+
 - (void)drawBezelWithFrame:(NSRect)frame inView:(NSView *)controlView
 {
     NSRect pillRect = NSInsetRect(frame, 0.5, 0.5);
@@ -248,7 +254,7 @@ static const void *kVLCModernPrimaryHoverTrackerKey = &kVLCModernPrimaryHoverTra
 
 - (NSRect)drawTitle:(NSAttributedString *)title withFrame:(NSRect)frame inView:(NSView *)controlView
 {
-    NSString *text = title.string ?: @"";
+    NSString *text = self.customTitle ?: (title.string ?: @"");
     NSFont *font = nil;
     if (@available(macOS 10.11, *)) {
         font = [NSFont systemFontOfSize:12.5 weight:NSFontWeightSemibold];
@@ -278,11 +284,19 @@ static const void *kVLCModernPrimaryHoverTrackerKey = &kVLCModernPrimaryHoverTra
     return drawRect;
 }
 
+- (NSSize)cellSize
+{
+    NSSize size = [super cellSize];
+    size.width = MAX(size.width + 28.0, 148.0);
+    size.height = 32.0;
+    return size;
+}
+
 - (NSSize)cellSizeForBounds:(NSRect)aRect
 {
     NSSize size = [super cellSizeForBounds:aRect];
-    size.width = MAX(size.width + 20.0, 128.0);
-    size.height = MAX(size.height + 6.0, 30.0);
+    size.width = MAX(size.width + 28.0, 148.0);
+    size.height = 32.0;
     return size;
 }
 
@@ -707,29 +721,76 @@ static const void *kVLCModernPrimaryHoverTrackerKey = &kVLCModernPrimaryHoverTra
         return;
 
     if (![button.cell isKindOfClass:[VLCModernPrimaryButtonCell class]]) {
-        NSString *title = button.title ?: @"";
+        NSString *capturedTitle = button.title ?: @"";
         id target = button.target;
         SEL action = button.action;
         NSString *toolTip = button.toolTip;
         BOOL enabled = button.isEnabled;
 
-        VLCModernPrimaryButtonCell *cell = [[VLCModernPrimaryButtonCell alloc] initTextCell:title];
-        cell.bordered = YES;
-        cell.bezelStyle = NSRoundedBezelStyle;
+        VLCModernPrimaryButtonCell *cell = [[VLCModernPrimaryButtonCell alloc] initTextCell:@""];
+        cell.customTitle = capturedTitle;
+        cell.title = @"";
+        cell.bordered = NO;
+        cell.bezelStyle = NSShadowlessSquareBezelStyle;
         cell.alignment = NSTextAlignmentCenter;
         cell.target = target;
         cell.action = action;
         cell.enabled = enabled;
+        [cell accessibilitySetOverrideValue:capturedTitle forAttribute:NSAccessibilityTitleAttribute];
         [button setCell:cell];
+        button.title = @"";
         if (toolTip)
             [button setToolTip:toolTip];
     }
 
     VLCModernPrimaryButtonCell *cell = (VLCModernPrimaryButtonCell *)button.cell;
+    if (button.title.length > 0) {
+        cell.customTitle = button.title;
+        [cell accessibilitySetOverrideValue:button.title forAttribute:NSAccessibilityTitleAttribute];
+    }
+    cell.title = @"";
     cell.darkStyle = dark;
 
-    [self updateWidthConstraintOfView:button toConstant:136.0];
-    [self updateHeightConstraintOfView:button toConstant:32.0];
+    // AppKit on newer macOS versions keeps internal NSButtonBezelView /
+    // NSButtonTextField subviews created from the nib even after replacing
+    // the cell and clearing the title; hide them so only our custom cell draws.
+    for (NSView *subview in button.subviews) {
+        subview.hidden = YES;
+    }
+
+    BOOL hasWidth = NO;
+    BOOL hasHeight = NO;
+    for (NSLayoutConstraint *constraint in button.constraints) {
+        if (constraint.firstItem == button &&
+            constraint.secondItem == nil &&
+            constraint.relation == NSLayoutRelationEqual) {
+            if (constraint.firstAttribute == NSLayoutAttributeWidth) {
+                constraint.constant = 148.0;
+                hasWidth = YES;
+            } else if (constraint.firstAttribute == NSLayoutAttributeHeight) {
+                constraint.constant = 32.0;
+                hasHeight = YES;
+            }
+        }
+    }
+    if (!hasWidth) {
+        [button addConstraint:[NSLayoutConstraint constraintWithItem:button
+                                                           attribute:NSLayoutAttributeWidth
+                                                           relatedBy:NSLayoutRelationEqual
+                                                              toItem:nil
+                                                           attribute:NSLayoutAttributeNotAnAttribute
+                                                          multiplier:1.0
+                                                            constant:148.0]];
+    }
+    if (!hasHeight) {
+        [button addConstraint:[NSLayoutConstraint constraintWithItem:button
+                                                           attribute:NSLayoutAttributeHeight
+                                                           relatedBy:NSLayoutRelationEqual
+                                                              toItem:nil
+                                                           attribute:NSLayoutAttributeNotAnAttribute
+                                                          multiplier:1.0
+                                                            constant:32.0]];
+    }
     [button invalidateIntrinsicContentSize];
 
     VLCModernPrimaryHoverTracker *tracker = objc_getAssociatedObject(button, kVLCModernPrimaryHoverTrackerKey);

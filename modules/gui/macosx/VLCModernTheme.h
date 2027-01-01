@@ -31,6 +31,7 @@ typedef NS_ENUM(NSInteger, VLCModernIconWeight) {
 @interface VLCModernPrimaryButtonCell : NSButtonCell
 @property (nonatomic, assign) BOOL darkStyle;
 @property (nonatomic, assign) BOOL hovered;
+@property (nonatomic, copy, nullable) NSString *customTitle;
 @end
 
 @interface VLCModernTheme : NSObject
