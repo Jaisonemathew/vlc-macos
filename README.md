@@ -1,11 +1,28 @@
 # VLC 3.0.x for macOS (Custom Build)
 
-Custom build of VideoLAN **VLC 3.0.x** (based on upstream commit `73e3101`, imported as `8ff47e2`) with two targeted fixes for macOS:
+Custom build of VideoLAN **VLC 3.0.x** (based on upstream commit `73e3101`, imported as `8ff47e2`) with three macOS improvements:
 
 1. **Subtitle placement decoupled from Crop and Aspect Ratio changes** (`fea15b9`)
 2. **Native macOS Dark Mode enabled by default** (`4d8f2ac`)
+3. **Modern Native macOS Skin** (`0261129`)
 
 The original upstream VideoLAN documentation is preserved in [`README`](README). VLC is licensed under the GPLv2+ (see [`COPYING`](COPYING) and [`COPYING.LIB`](COPYING.LIB)).
+
+---
+
+## Screenshots
+
+### Dark Mode — Dropzone
+![Modern macOS Dark Mode — Dropzone](docs/screenshots/modern-dark-dropzone.png)
+
+### Dark Mode — Playlist & Playback Controls
+![Modern macOS Dark Mode — Playlist & Playback Controls](docs/screenshots/modern-dark-playlist.png)
+
+### Light Mode
+![Modern macOS Light Mode](docs/screenshots/modern-light.png)
+
+### Fullscreen HUD
+![Modern macOS Fullscreen HUD](docs/screenshots/modern-fullscreen-hud.png)
 
 ---
 
@@ -93,6 +110,44 @@ Even when **Dark** was selected in VLC preferences (or `macosx-interfacestyle=1`
 
 ---
 
+### Issue 3: Modern Native macOS Skin (`0261129`)
+
+#### Motivation
+Upstream VLC 3.0.x on macOS still shipped skeuomorphic legacy bitmaps, a rigid bordered titlebar, heavy table gridlines, and fixed Aqua styling that clashed with modern macOS Dark and Light appearances. This update replaces those assets with a cohesive, appearance-aware native macOS skin while maintaining compatibility with VLC's `--with-macosx-version-min=10.7` build target via `@available(...)` guards.
+
+#### Key Visual Changes
+- **Shared theme & SF Symbols** (`VLCModernTheme.h`, `CompatibilityFixes.m`): Centralized palette tokens (VLC orange accent gradients, window/header backgrounds, hairlines, icon tints, hover/pressed pills), dynamic SF Symbols icon rendering on macOS 11+ (with vector fallbacks on older macOS), a circular gradient Play/Pause hero button, a dropzone squircle emblem, and a custom pill CTA button cell (`VLCModernPrimaryButtonCell`).
+- **Frosted `50pt` bottom controls bar** (`VLCBottomBarView.m`, `VLCControlsBarCommon.m`, `VLCMainWindowControlsBar.m`): Translucent vibrancy backdrop, crisp top hairline divider, SF Symbol transport/utility buttons with animated hover pills, monospaced tabular elapsed/remaining timestamps, and a redesigned inline volume control.
+- **Custom pill scrubber & volume slider** (`VLCSlider.m`, `VLCSliderCell.h/.m`, `VLCVolumeSliderCell.m`): Smooth rounded capsule tracks with VLC orange progress fill, refined circular knobs, and buffered/hover feedback.
+- **Main window, sidebar & playlist** (`VLCMainWindow.m`, `VLCSidebarDataSource.m`, `VLCPlaylist.m`, `VLCSourceListBadgeButton.m`, `Windows.m`): Full-size transparent titlebar, frosted vibrancy sidebar with SF Symbol icons and capsule badges, unified header bar, gridless alternating-row playlist highlighting the playing track in bold orange, and a dashed rounded dropzone card with subtitle copy and a primary orange `"Open media..."` pill button.
+- **Glassmorphic fullscreen HUD** (`VLCFSPanelController.m`): Rounded `16pt` dark glass floating HUD with crisp hairline border, SF Symbol playback buttons, orange scrubber and volume sliders, and monospaced timestamps.
+
+> **macOS 27 `"Open media..."` button fix (`3952524`):** On macOS 27 AppKit, replacing the nib-loaded `NSButton` cell leaves internal `NSButtonBezelView` / `NSButtonTextField` subviews attached and visible, causing a duplicate `"Open media..."` label at the top-left of the button. This is fixed in `VLCModernTheme.h`, `CompatibilityFixes.m`, and `VLCMainWindow.m` by storing the button label on `VLCModernPrimaryButtonCell.customTitle` (preserving accessibility title), clearing `cell.title`, hiding stale `NSButton` subviews in `stylePrimaryPillButton:dark:`, adding explicit `148×32` sizing constraints, and bumping `_dropzoneBox` height to `256pt`.
+
+#### Files Changed (17 files)
+
+| File | Change |
+| --- | --- |
+| `modules/gui/macosx/VLCModernTheme.h` | Added shared appearance-aware theme interface, `VLCModernIconWeight` enum, `VLCModernPrimaryButtonCell`, icon/pill/constraint helpers. |
+| `modules/gui/macosx/CompatibilityFixes.m` | Implemented `VLCModernTheme`, hover-pill trackers (`VLCModernButtonHoverTracker`, `VLCModernPrimaryHoverTracker`), `VLCModernPrimaryButtonCell`, SF Symbols rendering, and Auto Layout constraint helpers. |
+| `modules/gui/macosx/VLCBottomBarView.m` | Replaced legacy bottom bar drawing with frosted vibrancy surface, hairline divider, and `50pt` modern bar height. |
+| `modules/gui/macosx/VLCControlsBarCommon.m` | Updated shared transport buttons, volume button, and time field styling with SF Symbols and monospaced tabular digits. |
+| `modules/gui/macosx/VLCMainWindowControlsBar.m` | Styled main window playback, play-mode, playlist, effects, and fullscreen buttons with animated hover pills and hero Play/Pause button. |
+| `modules/gui/macosx/VLCFSPanelController.m` | Redesigned fullscreen floating HUD with `16pt` glassmorphic styling, SF Symbols, modern sliders, and orange Play/Pause hero circle. |
+| `modules/gui/macosx/VLCMainWindow.m` | Enabled transparent titlebar, frosted sidebar styling, unified header bar, dashed dropzone card with squircle emblem and subtitle, and primary pill CTA button. |
+| `modules/gui/macosx/VLCPlaylist.m` | Removed legacy table gridlines and styled playlist rows/headers with modern spacing and bold orange active-track highlight. |
+| `modules/gui/macosx/VLCSidebarDataSource.m` | Mapped sidebar rows to SF Symbol template icons on macOS 11+. |
+| `modules/gui/macosx/VLCSlider.m` | Added hover tracking and redraw hooks for modern slider feedback. |
+| `modules/gui/macosx/VLCSliderCell.h` | Declared state/appearance properties for custom progress slider rendering. |
+| `modules/gui/macosx/VLCSliderCell.m` | Replaced legacy slider assets with rounded pill track, orange active fill, and clean circular knob. |
+| `modules/gui/macosx/VLCVolumeSliderCell.m` | Replaced legacy volume slider art with matching capsule track and knob. |
+| `modules/gui/macosx/VLCSourceListBadgeButton.m` | Styled sidebar count badges with modern capsule appearance. |
+| `modules/gui/macosx/Windows.m` | Configured dark/light window background and chrome integration for modern styling. |
+| `modules/gui/macosx/misc.h` | Declared theme helper interface update on `misc`. |
+| `modules/gui/macosx/misc.m` | Updated shared drawing/appearance helpers for the modern macOS skin. |
+
+---
+
 ## Building on macOS (Apple Silicon `arm64`)
 
 ### Full Build (with prebuilt VideoLAN 3.0.x contribs)
@@ -127,6 +182,8 @@ open -n build/VLC.app
 
 ## Commits on `3.0.x`
 
+- `3952524` — `macosx: fix dropzone button sizing and duplicate title on macOS 27`
+- `0261129` — `macosx: add modern native macOS skin`
 - `4d8f2ac` — `macosx: enable native dark mode by default`
 - `fea15b9` — `macosx/vout: keep subtitle placement unaffected by crop and aspect ratio`
 - `8ff47e2` — `Import VLC 3.0.x (upstream commit 73e3101)`
